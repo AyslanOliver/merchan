@@ -43,66 +43,146 @@ def resolver_link_curto(url):
     except:
         return url
 
+def resolver_link_curto(url):
+    """Tenta seguir o redirecionamento do meli.la"""
+    try:
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Accept-Language": "pt-BR,pt;q=0.9",
+        }
+        r = requests.head(url, headers=headers, allow_redirects=True, timeout=8)
+        return r.url
+    except:
+        return url
+
 def extrair_info_mercado_livre(url):
     """
-    Tenta extrair título e preço.
-    O Mercado Livre costuma bloquear, então retorna None com frequência.
+    Tenta extrair título e preço do Mercado Livre.
+    Faz múltiplas tentativas com diferentes headers para contornar bloqueios.
+    Retorna (titulo, preco, erro) ou (None, None, mensagem_erro).
     """
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    # Headers variados para tentar contornar bloqueios
+    user_agents = [
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    ]
+
+    headers_base = {
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
         "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
-        "Referer": "https://www.google.com/",
         "Cache-Control": "no-cache",
     }
 
+    def fazer_request(url, headers):
+        """Faz request com tratamento de erro"""
+        try:
+            r = requests.get(url, headers=headers, timeout=12, allow_redirects=True)
+            return r
+        except Exception:
+            return None
+
     try:
         # Resolve short link
+        url_resolvida = url
         if "meli.la" in url or "mercadolivre.com" in url:
-            url = resolver_link_curto(url)
+            url_resolvida = resolver_link_curto(url)
 
-        r = requests.get(url, headers=headers, timeout=10, allow_redirects=True)
+        # Tenta várias combinações de headers
+        r = fazer_request(url_resolvida, headers_base)
+        
+        # Se falhou, tenta com outro User-Agent
+        if r is None:
+            for ua in user_agents[1:]:
+                r = fazer_request(url_resolvida, {**headers_base, "User-Agent": ua})
+                if r is not None:
+                    break
 
-        # Se caiu na página de verificação de conta
-        if "account-verification" in r.url or r.status_code != 200:
-            return None, None, "O Mercado Livre pediu verificação de conta (bloqueio comum)."
+        # Se ainda assim falhar ou for bloqueado
+        if r is None or r.status_code != 200:
+            return None, None, "Não foi possível conectar ao Mercado Livre. Verifique o link."
+
+        # Verifica se caiu em página de verificação/block
+        if "account-verification" in r.url or "verify" in r.url.lower():
+            return None, None, "O Mercado Livre bloqueou a automação (verificação de conta)."
 
         soup = BeautifulSoup(r.text, "html.parser")
 
-        # Tentativa 1: og:title
-        title_tag = soup.find("meta", property="og:title")
-        titulo = title_tag["content"].strip() if title_tag and title_tag.get("content") else None
+        # === EXTRAÇÃO DE TÍTULO ===
+        titulo = None
 
-        # Tentativa 2: title da página
+        # Tentativa 1: og:title (melhor para compartilhamentos)
+        title_tag = soup.find("meta", property="og:title")
+        if title_tag and title_tag.get("content"):
+            titulo = title_tag["content"].strip()
+        
+        # Tentativa 2: meta name="twitter:title"
+        if not titulo:
+            twitter_title = soup.find("meta", attrs={"name": "twitter:title"})
+            if twitter_title and twitter_title.get("content"):
+                titulo = twitter_title["content"].strip()
+        
+        # Tentativa 3: title da página
         if not titulo:
             title_tag = soup.find("title")
             if title_tag:
                 titulo = title_tag.get_text().split("|")[0].strip()
 
-        # Preço - várias tentativas
+        # Limpa o título se encontrou
+        if titulo:
+            titulo = re.sub(r"\s+", " ", titulo).strip()
+
+        # === EXTRAÇÃO DE PREÇO ===
         preco = None
 
-        # Meta price
+        # Tentativa 1: product:price:amount (formato estruturado)
         price_meta = soup.find("meta", property="product:price:amount") or soup.find("meta", {"itemprop": "price"})
         if price_meta and price_meta.get("content"):
-            preco = price_meta["content"]
+            try:
+                preco = str(price_meta["content"]).strip()
+                # Remove casas decimais extras se for necessário
+                if "." in preco:
+                    preco = preco.split(".")[0]  # Apenas parte inteira
+            except:
+                preco = None
 
-        # Busca por padrões comuns de preço
+        # Tentativa 2: Busca por texto com R$ (padrão brasileiro)
         if not preco:
-            texto = soup.get_text()
-            match = re.search(r"R\$\s*([\d.,]+)", texto)
-            if match:
-                preco = match.group(1)
+            texto_completo = soup.get_text()
+            # Padrões: R$ 1.234,56 ou R$ 1234,56 ou R$ 1234
+            patterns = [
+                r"R\$\s*([\d.,]+)",           # R$ 1.234,56 ou R$ 1234,56
+                r"R\$\s*([\d\.]+,\d{2})",     # R$ 1.234,56 formatado
+                r"R\$\s*([\d]+)",             # R$ 1234 (sem decimais)
+            ]
+            for pattern in patterns:
+                match = re.search(pattern, texto_completo)
+                if match:
+                    preco = match.group(1)
+                    break
 
+        # Tentativa 3: Busca em elementos específicos de preço
+        if not preco:
+            price_elements = soup.find_all(["span", "div"], string=re.compile(r"R\$\s*[\d.,]+"))
+            for el in price_elements:
+                match = re.search(r"R\$\s*([\d.,]+)", el.get_text())
+                if match:
+                    preco = match.group(1)
+                    break
+
+        # Se tem título mas não preço, preço fica None (isto é ok)
+        if titulo and preco is None:
+            return titulo, None, None  # Título ok, preço não encontrado (comum)
+        
         if titulo:
-            # Limpa o título
             titulo = re.sub(r"\s+", " ", titulo).strip()
             return titulo, preco, None
         else:
             return None, None, "Não consegui encontrar o título na página."
 
     except Exception as e:
-        return None, None, f"Erro na extração: {str(e)[:80]}"
+        error_msg = f"Erro na extração: {str(e)[:100]}"
+        return None, None, error_msg
 
 # ====================== INTERFACE ======================
 

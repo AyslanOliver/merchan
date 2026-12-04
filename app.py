@@ -4,188 +4,329 @@ from bs4 import BeautifulSoup
 import re
 import urllib.parse
 
-st.set_page_config(page_title="Gerador de Anúncios para WhatsApp", page_icon="💬")
+st.set_page_config(page_title="Gerador de Anúncios para WhatsApp", page_icon="📢", layout="centered")
 
 st.title("📢 Gerador de Anúncios para WhatsApp")
-st.markdown("Insira um link de afiliado da Mercado Libre ou Shopee e gere uma mensagem pronta para copiar e enviar.")
+st.markdown("Cole um link de afiliado da **Mercado Livre** ou **Shopee** e gere uma mensagem pronta para copiar e enviar.")
 
-# ---------- Helper functions ----------
-def extract_domains(url):
-    """Check if URL belongs to Mercado Libre or Shopee."""
-    ml_patterns = ["mercadolibre", "ml.", "meli"]
-    sp_patterns = ["shopee", "shopee."]
-    url_lower = url.lower()
-    if any(p in url_lower for p in ml_patterns):
+# ---------- Helpers ----------
+
+def detect_platform(url: str):
+    url_lower = (url or "").lower()
+    if any(p in url_lower for p in ["mercadolibre", "mercadolivre", "meli.la", "/mlb", "meli."]):
         return "mercado_livre"
-    if any(p in url_lower for p in sp_patterns):
+    if any(p in url_lower for p in ["shopee", "shp.ee"]):
         return "shopee"
     return None
 
-def extract_title_and_price(url, platform):
-    """Try to extract title and price from the product page.
-    
-    Returns (title, price, success) where success indicates if extraction worked.
-    """
+
+def _clean_text(value: str) -> str:
+    if not value:
+        return ""
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _parse_price(text: str) -> str:
+    """Normalize price text to a readable BRL string like 77,70 or 1.299,90."""
+    if not text:
+        return ""
+    t = _clean_text(text)
+    # If it's already a number like 77.70 or 77,70
+    m = re.search(r"R\$\s*([\d\.\,]+)", t, re.I)
+    if m:
+        return m.group(1).strip().rstrip(".,")
+    m = re.search(r"([\d]{1,3}(?:\.[\d]{3})*,[\d]{2}|[\d]+,[\d]{2}|[\d]+(?:\.[\d]{2})?)", t)
+    if m:
+        return m.group(1).strip().rstrip(".,")
+    return ""
+
+
+def _extract_price_from_element(el) -> str:
+    if not el:
+        return ""
+    # Meta tag
+    if getattr(el, "name", None) == "meta":
+        return _parse_price(el.get("content", ""))
+    # Andes money amount structure (ML): fraction + cents
+    frac = el.select_one(".andes-money-amount__fraction")
+    if frac:
+        fraction = _clean_text(frac.get_text())
+        cents_el = el.select_one(".andes-money-amount__cents")
+        cents = _clean_text(cents_el.get_text()) if cents_el else ""
+        if fraction:
+            return f"{fraction},{cents}" if cents else fraction
+    # Generic
+    return _parse_price(el.get_text(" ", strip=True))
+
+
+def _extract_ml_from_soup(soup: BeautifulSoup, final_url: str):
+    """Extract title/price from a Mercado Livre page (product or profile/social)."""
+    title = ""
+    price = ""
+
+    # 1) Direct product page selectors
+    title_candidates = [
+        soup.select_one("h1.ui-pdp-title"),
+        soup.select_one(".ui-pdp-title"),
+        soup.select_one("h1.ui-hero__title"),
+        soup.select_one(".ui-hero__title-text"),
+        soup.select_one("h1"),
+    ]
+    for cand in title_candidates:
+        if cand:
+            t = _clean_text(cand.get_text())
+            # Avoid generic site/profile titles
+            if t and len(t) > 4 and t.lower() not in {"mercado livre", "mercado livre brasil"}:
+                # Skip profile name-only titles if it looks like just a store name
+                if "perfil social" not in t.lower():
+                    title = t
+                    break
+
+    # 2) If it's a profile/social page, pick the featured/first product card
+    is_profile = "/social/" in final_url or "perfil" in soup.get_text(" ", strip=True).lower()[:300]
+    if is_profile or not title:
+        # Look for first product card link with meaningful text
+        product_links = []
+        for a in soup.find_all("a", href=True):
+            href = a.get("href", "")
+            txt = _clean_text(a.get_text(" ", strip=True))
+            if not txt or len(txt) < 8:
+                continue
+            if any(x in href for x in ["/up/MLB", "/p/MLB", "/MLB-"]):
+                # filter out nav junk
+                if txt.lower() in {"ir para produto", "ver mais"}:
+                    continue
+                product_links.append((txt, href))
+        if product_links:
+            # Prefer the first one that looks like a product title (not just "Ir para produto")
+            for txt, href in product_links:
+                if len(txt) >= 10 and "ir para produto" not in txt.lower():
+                    title = txt
+                    break
+            if not title:
+                title = product_links[0][0]
+
+    # 3) Price extraction
+    # Try direct product price selectors first
+    price_selectors = [
+        ".ui-pdp-price__second-line .andes-money-amount",
+        ".ui-pdp-price .andes-money-amount",
+        ".poly-price__current .andes-money-amount",
+        ".andes-money-amount",
+    ]
+    for sel in price_selectors:
+        els = soup.select(sel)
+        for el in els:
+            p = _extract_price_from_element(el)
+            if p:
+                # sanity: avoid year-like or tiny weird values when possible
+                price = p
+                break
+        if price:
+            break
+
+    # Meta fallback
+    if not price:
+        meta_price = soup.find("meta", itemprop="price") or soup.find("meta", property="product:price:amount")
+        if meta_price:
+            price = _parse_price(meta_price.get("content", ""))
+
+    # OG title fallback
+    if not title:
+        og = soup.find("meta", property="og:title")
+        if og and og.get("content"):
+            t = _clean_text(og["content"])
+            if "mercado livre" not in t.lower():
+                title = t
+
+    return title, price
+
+
+def _extract_shopee_from_soup(soup: BeautifulSoup, final_url: str):
+    title = ""
+    price = ""
+
+    # Shopee often renders with JS; try common selectors/meta
+    title_candidates = [
+        soup.select_one("div.attM6y span"),
+        soup.select_one("h1"),
+        soup.find("meta", property="og:title"),
+        soup.find("title"),
+    ]
+    for cand in title_candidates:
+        if not cand:
+            continue
+        if getattr(cand, "name", None) == "meta":
+            t = _clean_text(cand.get("content", ""))
+        else:
+            t = _clean_text(cand.get_text())
+        if t and "shopee" not in t.lower()[:20]:
+            title = t
+            break
+
+    price_candidates = [
+        soup.select_one(".pmmxKx"),
+        soup.select_one(".pqTWkA"),
+        soup.find("meta", property="product:price:amount"),
+        soup.find("meta", itemprop="price"),
+    ]
+    for cand in price_candidates:
+        if not cand:
+            continue
+        if getattr(cand, "name", None) == "meta":
+            p = _parse_price(cand.get("content", ""))
+        else:
+            p = _parse_price(cand.get_text(" ", strip=True))
+        if p:
+            price = p
+            break
+
+    # Try to find price in text
+    if not price:
+        m = re.search(r"R\$\s*([\d\.\,]+)", soup.get_text(" ", strip=True))
+        if m:
+            price = m.group(1)
+
+    return title, price
+
+
+def extract_product_info(url: str, platform: str):
+    """Fetch URL and extract (title, price, final_url, success)."""
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
+    }
     try:
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
-        }
-        resp = requests.get(url, headers=headers, timeout=10)
+        resp = requests.get(url, headers=headers, timeout=15, allow_redirects=True)
         resp.raise_for_status()
+        final_url = resp.url
         soup = BeautifulSoup(resp.text, "html.parser")
-        title = ""
-        price = ""
-        success = False
-        
+
         if platform == "mercado_livre":
-            # Try to find title - product title on Mercado Livre
-            title_elem = soup.find("h1", class_="ui-hero__title")
-            if not title_elem:
-                title_elem = soup.find("span", class_="ui-hero__title-text")
-            if not title_elem:
-                title_elem = soup.find("h1")
-            if title_elem:
-                title = title_elem.get_text(strip=True)
-            # Price can be in many classes; try common ones
-            price_elem = soup.find("span", class_="price-tag-fraction") or soup.find("span", class_="ui-price__element") or soup.find("meta", itemprop="price")
-            if price_elem:
-                if price_elem.name == "meta":
-                    price = price_elem.get("content", "")
-                else:
-                    price = price_elem.get_text(strip=True)
-            # Consider extraction successful if we got at least the title
-            if title:
-                success = True
-        elif platform == "shopee":
-            title_elem = soup.find("span", class_="ylNaWL") or soup.find("div", class_="uppercase") or soup.find("h1", class_="iVMzk9") or soup.find("title")
-            if title_elem:
-                title = title_elem.get_text(strip=True)
-            price_elem = soup.find("span", class_="p6LH3K") or soup.find("div", class_="VfpxRc") or soup.find("meta", itemprop="price")
-            if price_elem:
-                if price_elem.name == "meta":
-                    price = price_elem.get("content", "")
-                else:
-                    price = price_elem.get_text(strip=True)
-            # Consider extraction successful if we got at least the title
-            if title:
-                success = True
-        
-        return title, price, success
+            title, price = _extract_ml_from_soup(soup, final_url)
+        else:
+            title, price = _extract_shopee_from_soup(soup, final_url)
+
+        # Cleanup title noise
+        title = re.sub(r"\s*\|\s*Mercado Livre.*$", "", title, flags=re.I).strip()
+        title = re.sub(r"\s*-\s*Shopee.*$", "", title, flags=re.I).strip()
+
+        success = bool(title) and len(title) > 5
+        return title, price, final_url, success
     except Exception as e:
-        st.warning(f"Não foi possível extrair os dados automaticamente: {e}")
-        return "", "", False
+        return "", "", url, False
 
-def generate_affiliate_message(title, price, link, platform, title_from_user=None, price_from_user=None):
-    """Generate a formatted affiliate message following the requested pattern.
-    
-    Pattern structure:
-    - Emoji header with "OFERTA IMPERDÍVEL"
-    - Product title and description
-    - Features list with ✅
-    - Price highlight with 💰
-    - Original affiliate link
-    - Closing emoji/message
-    
-    Uses user-provided title/price if available, otherwise uses extracted data.
-    """
-    # Determine platform name for greeting
-    if platform == "mercado_livre":
-        platform_name = "Mercado Livre"
-    else:
-        platform_name = "Shopee"
-    
-    # Use user-provided data if available, otherwise use extracted data
-    display_title = title_from_user if title_from_user else title
-    display_price = price_from_user if price_from_user else price
-    
-    # Build the message following the exact pattern structure
-    # If we don't have title/price, still generate message but with placeholders
-    if not display_title:
-        display_title = "[Título do produto]"
-    if not display_price:
-        display_price = "[Preço]"
-    
-    message = f"""🍱🔥 OFERTA IMPERDÍVEL PARA ORGANIZAR SUA ALIMENTAÇÃO! 🔥
 
-🥗 {display_title}
+def build_message(title: str, price: str, link: str, platform: str) -> str:
+    platform_name = "Mercado Livre" if platform == "mercado_livre" else "Shopee"
+    title = _clean_text(title) or "Produto imperdível"
+    price = _clean_text(price)
 
-Ideal para preparar marmitas, organizar refeições e armazenar alimentos no dia a dia!
+    # Style inspired by the example: emoji header, product, highlights, price, link, CTA
+    # Content is dynamic based on the actual product.
+    price_line = f"💰 POR APENAS R$ {price}! 😱" if price else "💰 Confira o preço especial! 😱"
 
-✅ Kit com 20 potes
-✅ Capacidade de 500ml cada
-✅ Material transparente e reutilizável
-✅ BPA Free
-✅ Tampa hermética
-✅ Pode ir ao micro-ondas e freezer, conforme orientações do fabricante
+    message = f"""🔥🛒 OFERTA IMPERDÍVEL! 🔥
 
-💰 POR APENAS R$ {display_price}! 😱
+📦 {title}
+
+✨ Confira os destaques:
+✅ Produto com ótima avaliação e alta procura
+✅ Ótima opção para quem busca qualidade e custo-benefício
+✅ Aproveite enquanto está disponível
+
+{price_line}
 
 🛒 Confira no {platform_name}:
 {link}
 
-📲 Aproveite e compartilhe com quem gosta de praticidade e organização na cozinha! ❤️"""
-    
+📲 Aproveite e compartilhe com quem também vai gostar! ❤️"""
     return message
 
-def generate_whatsapp_link(phone, message):
-    """Generate a WhatsApp click-to-chat link."""
-    base = "https://wa.me/"
-    params = urllib.parse.urlencode({"text": message})
-    return f"{base}{phone}?{params}"
 
 # ---------- UI ----------
 with st.form(key="affiliate_form"):
-    link_url = st.text_input("Link de afiliado (Mercado Libre ou Shopee):", placeholder="https://.../produto/...")
-    phone_number = st.text_input("Seu número de WhatsApp (com código de país, ex: 5511987654321):", placeholder="5511987654321")
-    submit = st.form_submit_button("Extrair e Gerar Anúncio")
+    link_url = st.text_input("Link de afiliado (Mercado Libre ou Shopee)", placeholder="https://meli.la/... ou https://shopee...")
+    submit = st.form_submit_button("Gerar mensagem")
 
 if submit:
-    platform = extract_domains(link_url)
-    if not platform:
-        st.error("Não consigo identificar o link como sendo da Mercado Libre ou Shopee. Verifique o URL.")
+    link_url = (link_url or "").strip()
+    if not link_url:
+        st.error("Cole um link para continuar.")
     else:
-        with st.spinner("Extraindo título e preço..."):
-            title, price, success = extract_title_and_price(link_url, platform)
-        
-        # Always allow manual input as fallback
-        title_input = st.text_input("Título do produto (caso não tenha sido extraído):", value=title if success else "")
-        price_input = st.text_input("Preço do produto (caso não tenha sido extraído):", value=price if success else "")
-        
-        if not success:
-            st.warning("⚠️ Não foi possível extrair os dados automaticamente do link. ")
-            st.info("💡 Digite manualmente o título e o preço do produto para gerar a mensagem.")
-        
-        # Generate message in the requested pattern - use manual inputs
-        msg = generate_affiliate_message(title, price, link_url, platform, title_input, price_input)
-        st.session_state["last_msg"] = msg
-        st.session_state["last_title"] = title_input
-        st.session_state["last_price"] = price_input
-        st.session_state["last_link"] = link_url
-        st.session_state["last_platform"] = platform
-        st.session_state["extraction_success"] = success
-
-        if success:
-            st.success("✅ Dados extraídos com sucesso! Mensagem gerada.")
+        platform = detect_platform(link_url)
+        if not platform:
+            st.error("Não consegui identificar se o link é da Mercado Livre ou Shopee. Verifique o URL.")
         else:
-            st.info("📝 Mensagem gerada com dados manuais.")
+            with st.spinner("Extraindo informações do link..."):
+                title, price, final_url, success = extract_product_info(link_url, platform)
 
-    if "last_msg" in st.session_state:
-        st.subheader("💬 Mensagem gerada")
-        st.text_area("Copie esta mensagem:", st.session_state["last_msg"], height=260)
-        
-        # Show extraction status
-        if st.session_state.get("extraction_success", False):
-            st.caption(f"📋 Dados extraídos do link: Título: {st.session_state.get('last_title', '')[:50]}... Preço: {st.session_state.get('last_price', '')}")
-        else:
-            st.caption("📋 Dados digitados manualmente.")
-        
-        # Optionally show WhatsApp link if user wants (but main output is just text)
-        if st.session_state.get("phone_number", ""):
-            wa_link = generate_whatsapp_link(st.session_state["phone_number"], st.session_state["last_msg"])
-            st.markdown(f"[Abrir no WhatsApp (opcional)]({wa_link})", unsafe_allow_html=True)
-        
-        # Show the original link for reference
-        st.caption(f"Link original: {st.session_state['last_link']}")
+            st.session_state["extracted"] = {
+                "title": title,
+                "price": price,
+                "final_url": final_url,
+                "original_url": link_url,
+                "platform": platform,
+                "success": success,
+            }
+            st.session_state["extraction_id"] = st.session_state.get("extraction_id", 0) + 1
+
+# Show editable fields and message if we have extraction
+if "extracted" in st.session_state:
+    data = st.session_state["extracted"]
+    platform = data["platform"]
+    platform_name = "Mercado Livre" if platform == "mercado_livre" else "Shopee"
+
+    if data["success"]:
+        st.success("Dados extraídos do link. Confira e ajuste se necessário.")
+    else:
+        st.warning("Não consegui extrair automaticamente todos os dados desse link. Preencha/ajuste os campos abaixo.")
+
+    eid = st.session_state.get("extraction_id", 0)
+    col1, col2 = st.columns([3, 1])
+    with col1:
+        edited_title = st.text_input("Título do produto", value=data.get("title", ""), key=f"edit_title_{eid}")
+    with col2:
+        edited_price = st.text_input("Preço (R$)", value=data.get("price", ""), key=f"edit_price_{eid}")
+
+    # Always generate from current edits
+    msg = build_message(edited_title, edited_price, data.get("original_url", ""), platform)
+
+    st.subheader("Mensagem gerada")
+
+    # Copy button via HTML/JS (clipboard) + code block with built-in copy
+    import json as _json
+    _msg_json = _json.dumps(msg)
+    copy_html = f"""
+    <div style="margin: 0 0 0.5rem 0;">
+      <button id="copy-wa-btn" style="
+        background:#25D366;color:white;border:none;padding:0.6rem 1rem;border-radius:8px;
+        font-size:0.95rem;font-weight:600;cursor:pointer;">📋 Copiar mensagem</button>
+      <span id="copy-wa-status" style="margin-left:0.6rem;color:#555;font-size:0.9rem;"></span>
+    </div>
+    <script>
+      const btn = document.getElementById('copy-wa-btn');
+      const status = document.getElementById('copy-wa-status');
+      const msg = {_msg_json};
+      btn.addEventListener('click', async () => {{
+        try {{
+          await navigator.clipboard.writeText(msg);
+          status.textContent = 'Copiado!';
+          btn.textContent = '✅ Copiado!';
+          setTimeout(() => {{ status.textContent = ''; btn.textContent = '📋 Copiar mensagem'; }}, 2000);
+        }} catch (e) {{
+          status.textContent = 'Não foi possível copiar automaticamente. Use o botão de copiar do bloco abaixo.';
+        }}
+      }});
+    </script>
+    """
+    st.html(copy_html, unsafe_allow_javascript=True)
+
+    st.code(msg, language=None, wrap_lines=True)
+
+    st.caption(f"Plataforma: {platform_name} | Link: {data.get('original_url','')}")
+    if data.get("final_url") and data.get("final_url") != data.get("original_url"):
+        st.caption(f"Link resolvido: {data['final_url']}")
 
 st.markdown("---")
-st.caption("Desenvolvido para gerar anúncios no padrão solicitado com links de afiliados.")
+st.caption("Dica: para melhor extração automática, prefira links diretos do produto. Links de perfil/loja podem exigir ajuste manual do título e preço.")

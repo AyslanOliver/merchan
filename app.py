@@ -60,9 +60,10 @@ def _extract_price_from_element(el) -> str:
 
 
 def _extract_ml_from_soup(soup: BeautifulSoup, final_url: str):
-    """Extract title/price from a Mercado Livre page (product or profile/social)."""
+    """Extract title/price/original_price from a Mercado Livre page (product or profile/social)."""
     title = ""
     price = ""
+    original_price = ""
 
     # 1) Direct product page selectors
     title_candidates = [
@@ -106,24 +107,37 @@ def _extract_ml_from_soup(soup: BeautifulSoup, final_url: str):
             if not title:
                 title = product_links[0][0]
 
-    # 3) Price extraction
-    # Try direct product price selectors first
+    # 3) Price extraction - current price
     price_selectors = [
-        ".ui-pdp-price__second-line .andes-money-amount",
-        ".ui-pdp-price .andes-money-amount",
+        ".ui-pdp-price__second-line .andes-money-amount:not(.andes-money-amount--previous)",
+        ".ui-pdp-price__main-container .andes-money-amount:not(.andes-money-amount--previous)",
         ".poly-price__current .andes-money-amount",
-        ".andes-money-amount",
+        ".andes-money-amount:not(.andes-money-amount--previous)",
     ]
     for sel in price_selectors:
         els = soup.select(sel)
         for el in els:
             p = _extract_price_from_element(el)
             if p:
-                # sanity: avoid year-like or tiny weird values when possible
                 price = p
                 break
         if price:
             break
+
+    # Original/previous price (discount)
+    original_selectors = [
+        ".ui-pdp-price__original-value .andes-money-amount",
+        ".andes-money-amount--previous",
+        "s .andes-money-amount",
+        ".poly-price__original .andes-money-amount",
+    ]
+    for sel in original_selectors:
+        el = soup.select_one(sel)
+        if el:
+            op = _extract_price_from_element(el)
+            if op and op != price:
+                original_price = op
+                break
 
     # Meta fallback
     if not price:
@@ -139,12 +153,13 @@ def _extract_ml_from_soup(soup: BeautifulSoup, final_url: str):
             if "mercado livre" not in t.lower():
                 title = t
 
-    return title, price
+    return title, price, original_price
 
 
 def _extract_shopee_from_soup(soup: BeautifulSoup, final_url: str):
     title = ""
     price = ""
+    original_price = ""
 
     # Shopee often renders with JS; try common selectors/meta
     title_candidates = [
@@ -181,17 +196,31 @@ def _extract_shopee_from_soup(soup: BeautifulSoup, final_url: str):
             price = p
             break
 
+    # Try to find original/strikethrough price
+    orig_candidates = [
+        soup.select_one("del"),
+        soup.select_one(".F8I5pG"),
+        soup.select_one("[class*=original]"),
+    ]
+    for cand in orig_candidates:
+        if not cand:
+            continue
+        op = _parse_price(cand.get_text(" ", strip=True))
+        if op and op != price:
+            original_price = op
+            break
+
     # Try to find price in text
     if not price:
         m = re.search(r"R\$\s*([\d\.\,]+)", soup.get_text(" ", strip=True))
         if m:
             price = m.group(1)
 
-    return title, price
+    return title, price, original_price
 
 
 def extract_product_info(url: str, platform: str):
-    """Fetch URL and extract (title, price, final_url, success)."""
+    """Fetch URL and extract (title, price, original_price, final_url, success)."""
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
         "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
@@ -203,28 +232,34 @@ def extract_product_info(url: str, platform: str):
         soup = BeautifulSoup(resp.text, "html.parser")
 
         if platform == "mercado_livre":
-            title, price = _extract_ml_from_soup(soup, final_url)
+            title, price, original_price = _extract_ml_from_soup(soup, final_url)
         else:
-            title, price = _extract_shopee_from_soup(soup, final_url)
+            title, price, original_price = _extract_shopee_from_soup(soup, final_url)
 
         # Cleanup title noise
         title = re.sub(r"\s*\|\s*Mercado Livre.*$", "", title, flags=re.I).strip()
         title = re.sub(r"\s*-\s*Shopee.*$", "", title, flags=re.I).strip()
 
         success = bool(title) and len(title) > 5
-        return title, price, final_url, success
+        return title, price, original_price, final_url, success
     except Exception as e:
-        return "", "", url, False
+        return "", "", "", url, False
 
 
-def build_message(title: str, price: str, link: str, platform: str) -> str:
+def build_message(title: str, price: str, original_price: str, link: str, platform: str) -> str:
     platform_name = "Mercado Livre" if platform == "mercado_livre" else "Shopee"
     title = _clean_text(title) or "Produto imperdível"
     price = _clean_text(price)
+    original_price = _clean_text(original_price)
 
     # Style inspired by the example: emoji header, product, highlights, price, link, CTA
     # Content is dynamic based on the actual product.
-    price_line = f"💰 POR APENAS R$ {price}! 😱" if price else "💰 Confira o preço especial! 😱"
+    if original_price and price and original_price != price:
+        price_line = f"💰 De R$ {original_price} por R$ {price}! 😱"
+    elif price:
+        price_line = f"💰 POR APENAS R$ {price}! 😱"
+    else:
+        price_line = "💰 Confira o preço especial! 😱"
 
     message = f"""🔥🛒 OFERTA IMPERDÍVEL! 🔥
 
@@ -259,11 +294,12 @@ if submit:
             st.error("Não consegui identificar se o link é da Mercado Livre ou Shopee. Verifique o URL.")
         else:
             with st.spinner("Extraindo informações do link..."):
-                title, price, final_url, success = extract_product_info(link_url, platform)
+                title, price, original_price, final_url, success = extract_product_info(link_url, platform)
 
             st.session_state["extracted"] = {
                 "title": title,
                 "price": price,
+                "original_price": original_price,
                 "final_url": final_url,
                 "original_url": link_url,
                 "platform": platform,
@@ -283,14 +319,25 @@ if "extracted" in st.session_state:
         st.warning("Não consegui extrair automaticamente todos os dados desse link. Preencha/ajuste os campos abaixo.")
 
     eid = st.session_state.get("extraction_id", 0)
-    col1, col2 = st.columns([3, 1])
+    edited_title = st.text_input("Título do produto", value=data.get("title", ""), key=f"edit_title_{eid}")
+    col1, col2 = st.columns(2)
     with col1:
-        edited_title = st.text_input("Título do produto", value=data.get("title", ""), key=f"edit_title_{eid}")
+        edited_original_price = st.text_input(
+            "Preço original (de) - opcional",
+            value=data.get("original_price", ""),
+            key=f"edit_original_price_{eid}",
+            help="Preencha se o produto estiver com desconto (ex: 79,90)",
+        )
     with col2:
-        edited_price = st.text_input("Preço (R$)", value=data.get("price", ""), key=f"edit_price_{eid}")
+        edited_price = st.text_input(
+            "Preço promocional/atual (por)",
+            value=data.get("price", ""),
+            key=f"edit_price_{eid}",
+            help="Preço atual do produto (ex: 59,28)",
+        )
 
     # Always generate from current edits
-    msg = build_message(edited_title, edited_price, data.get("original_url", ""), platform)
+    msg = build_message(edited_title, edited_price, edited_original_price, data.get("original_url", ""), platform)
 
     st.subheader("Mensagem gerada")
 

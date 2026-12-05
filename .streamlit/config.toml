@@ -1,0 +1,24 @@
+[theme]
+base = "light"
+primaryColor = "#C2410C"
+backgroundColor = "#FFFAF5"
+secondaryBackgroundColor = "#FFF1E6"
+textColor = "#2B1D16"
+linkColor = "#C2410C"
+borderColor = "#F3D9C6"
+codeBackgroundColor = "#FFF1E6"
+codeTextColor = "#2B1D16"
+font = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+headingFont = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseRadius = "large"
+buttonRadius = "full"
+showWidgetBorder = true
+headingFontSizes = ["2.35rem", "1.75rem", "1.35rem", "1.15rem", "1rem", "0.85rem"]
+headingFontWeights = [800, 700, 700, 600, 600, 600]
+paddingTop = "1.5rem"
+paddingBottom = "2.5rem"
+greenColor = "#15803D"
+redColor = "#B91C1C"
+orangeColor = "#C2410C"
+yellowColor = "#A16207"

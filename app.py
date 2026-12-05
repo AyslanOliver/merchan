@@ -5,12 +5,10 @@ import re
 import json
 import random
 
-st.set_page_config(page_title="Gerador de Anúncios para WhatsApp", page_icon="📢", layout="centered")
-
-st.title("📢 Gerador de Anúncios para WhatsApp")
-st.markdown(
-    "Cole um link de afiliado da **Shopee** ou **Mercado Livre**, ajuste os detalhes e "
-    "gere várias mensagens prontas para copiar e enviar."
+st.set_page_config(
+    page_title="Gerador de anúncios para WhatsApp",
+    page_icon=":material/campaign:",
+    layout="centered",
 )
 
 PLATFORM_NAMES = {"mercado_livre": "Mercado Livre", "shopee": "Shopee"}
@@ -544,25 +542,71 @@ def build_variations(p, style, count, seed):
 
 # ---------- UI ----------
 
-with st.form(key="affiliate_form"):
-    link_url = st.text_input(
-        "Link de afiliado (Shopee ou Mercado Livre)",
-        key="link_input",
-        placeholder="https://s.shopee.com.br/... ou https://meli.la/...",
-    )
-    submitted = st.form_submit_button("🔎 Analisar link", use_container_width=True)
+def _copy_button_html(text, btn_id, label):
+    text_json = json.dumps(text)
+    return f"""
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0.6rem;margin:0.15rem 0 0.35rem 0;">
+      <button id="{btn_id}" aria-label="{label}" style="
+        background:#C2410C;color:#FFFFFF;border:none;padding:0.55rem 1.05rem;border-radius:999px;
+        font-size:0.88rem;font-weight:700;cursor:pointer;font-family:inherit;line-height:1.2;
+        box-shadow:0 2px 8px rgba(194,65,12,0.28);">{label}</button>
+      <span id="{btn_id}-status" role="status" aria-live="polite"
+        style="color:#15803D;font-size:0.85rem;font-weight:600;"></span>
+    </div>
+    <script>
+    (function() {{
+      const btn = document.getElementById('{btn_id}');
+      const status = document.getElementById('{btn_id}-status');
+      const original = btn ? btn.textContent : '';
+      const msg = {text_json};
+      if (!btn) return;
+      btn.addEventListener('click', async () => {{
+        try {{
+          await navigator.clipboard.writeText(msg);
+          status.textContent = 'Copiado!';
+          btn.textContent = 'Copiado!';
+          setTimeout(() => {{ status.textContent = ''; btn.textContent = original; }}, 2000);
+        }} catch (e) {{
+          status.style.color = '#B91C1C';
+          status.textContent = 'Use o ícone de copiar no bloco abaixo.';
+        }}
+      }});
+    }})();
+    </script>
+    """
+
+
+st.title("Gerador de anúncios para WhatsApp", icon=":material/campaign:")
+st.markdown(
+    "Cole seu link de afiliado, ajuste os detalhes e receba **várias mensagens prontas** "
+    "para copiar e enviar."
+)
+st.markdown(":orange-badge[Shopee] :blue-badge[Mercado Livre] :green-badge[Pronto para WhatsApp]")
+
+with st.container(border=True):
+    st.subheader("1. Cole o link", icon=":material/link:")
+    with st.form(key="affiliate_form", border=False):
+        link_url = st.text_input(
+            "Link de afiliado",
+            key="link_input",
+            placeholder="https://s.shopee.com.br/... ou https://meli.la/...",
+            help="Funciona com links curtos da Shopee e do Mercado Livre.",
+        )
+        submitted = st.form_submit_button(
+            "Analisar link", icon=":material/search:", type="primary", width="stretch"
+        )
 
 if submitted:
     link_url = (link_url or "").strip()
-    st.session_state["link_input"] = link_url
     if not link_url:
-        st.error("Cole um link para continuar.")
+        st.error("Cole um link para continuar.", icon=":material/link_off:")
     else:
         platform = detect_platform(link_url)
         if not platform:
             st.error(
                 "Não consegui identificar a plataforma. Cole um link da Shopee "
-                "(s.shopee.com.br / shopee.com.br) ou do Mercado Livre (meli.la / mercadolivre)."
+                "(s.shopee.com.br / shopee.com.br) ou do Mercado Livre (meli.la / mercadolivre).",
+                icon=":material/error:",
             )
         else:
             with st.spinner("Analisando o link..."):
@@ -588,18 +632,36 @@ if data:
     eid = st.session_state.get("eid", 0)
 
     if data["success"]:
-        st.success("Dados encontrados no link. Confira e ajuste o que precisar.")
+        st.success(
+            "Confira e ajuste o que precisar.",
+            title="Dados encontrados no link",
+            icon=":material/check_circle:",
+        )
     elif platform == "shopee":
         st.info(
-            "A Shopee não libera a leitura automática do produto (a página carrega por JavaScript "
-            "e exige login). Sem problema: preencha o título e o preço abaixo — ou deixe em branco "
-            "para gerar uma mensagem genérica. O seu link de afiliado será mantido nas mensagens."
+            "A Shopee não libera a leitura automática. Preencha o título e o preço abaixo — "
+            "ou deixe em branco para uma mensagem genérica. Seu link de afiliado é mantido.",
+            title="Preencha os detalhes do produto",
+            icon=":material/edit_note:",
         )
     else:
-        st.warning("Não consegui extrair todos os dados. Preencha/ajuste os campos abaixo.")
+        st.warning(
+            "Preencha ou ajuste os campos abaixo.",
+            title="Extração incompleta",
+            icon=":material/warning:",
+        )
 
     with st.container(border=True):
-        st.subheader("🛍️ Produto")
+        header_left, header_right = st.columns([3, 1], vertical_alignment="center")
+        with header_left:
+            st.subheader("2. Detalhes do produto", icon=":material/shopping_bag:")
+        with header_right:
+            with st.container(horizontal_alignment="right"):
+                st.badge(
+                    platform_name,
+                    icon=":material/storefront:",
+                    color="orange" if platform == "shopee" else "blue",
+                )
 
         title = st.text_input(
             "Título do produto",
@@ -624,57 +686,74 @@ if data:
                 placeholder="Ex: 79,90",
             )
 
-        col3, col4 = st.columns(2)
-        with col3:
-            coupon = st.text_input(
-                "Cupom — opcional",
-                key=f"coupon_{eid}",
-                placeholder="Ex: SHOPEE10",
-            )
-        with col4:
-            installments = st.text_input(
-                "Parcelamento — opcional",
-                key=f"install_{eid}",
-                placeholder="Ex: em até 3x sem juros",
-            )
+        disc = _discount_pct({"price": price, "original_price": original_price})
+        if disc:
+            st.caption(f"Desconto calculado: **{disc}%**")
 
-        col5, col6 = st.columns(2)
-        with col5:
-            rating = st.text_input(
-                "Avaliação — opcional",
-                key=f"rating_{eid}",
-                placeholder="Ex: 4,9 (2.300 avaliações)",
-            )
-        with col6:
-            shop = st.text_input(
-                "Loja / vendedor — opcional",
-                key=f"shop_{eid}",
-                placeholder="Ex: Loja Oficial",
-            )
+        with st.expander("Mais detalhes (opcional)", icon=":material/tune:"):
+            col3, col4 = st.columns(2)
+            with col3:
+                coupon = st.text_input(
+                    "Cupom",
+                    key=f"coupon_{eid}",
+                    placeholder="Ex: SHOPEE10",
+                )
+            with col4:
+                installments = st.text_input(
+                    "Parcelamento",
+                    key=f"install_{eid}",
+                    placeholder="Ex: em até 3x sem juros",
+                )
 
-        free_shipping = st.checkbox("Tem frete grátis", key=f"free_{eid}")
+            col5, col6 = st.columns(2)
+            with col5:
+                rating = st.text_input(
+                    "Avaliação",
+                    key=f"rating_{eid}",
+                    placeholder="Ex: 4,9 (2.300 avaliações)",
+                )
+            with col6:
+                shop = st.text_input(
+                    "Loja / vendedor",
+                    key=f"shop_{eid}",
+                    placeholder="Ex: Loja Oficial",
+                )
 
-    st.subheader("✍️ Mensagens")
-    col_a, col_b = st.columns([2, 1])
-    with col_a:
-        style = st.selectbox(
+            free_shipping = st.toggle("Frete grátis", key=f"free_{eid}")
+
+    with st.container(border=True):
+        st.subheader("3. Escolha o estilo", icon=":material/palette:")
+        style = st.pills(
             "Estilo do anúncio",
             options=list(STYLE_LABELS.keys()),
+            default="auto",
             format_func=lambda k: STYLE_LABELS[k],
             key=f"style_{eid}",
+            required=True,
+            wrap=True,
         )
-    with col_b:
-        count = st.number_input(
-            "Quantidade",
-            min_value=1,
-            max_value=6,
-            value=3,
-            step=1,
-            key=f"count_{eid}",
-        )
+        style = style or "auto"
 
-    if st.button("🔄 Gerar novas variações", use_container_width=True):
-        st.session_state["seed"] = random.randint(0, 10**9)
+        col_q, col_btn = st.columns([1, 1], vertical_alignment="bottom")
+        with col_q:
+            count = st.segmented_control(
+                "Quantidade de variações",
+                options=[1, 2, 3, 4, 5, 6],
+                default=3,
+                format_func=lambda n: str(n),
+                key=f"count_{eid}",
+                required=True,
+            )
+        with col_btn:
+            if st.button(
+                "Gerar novas variações",
+                icon=":material/refresh:",
+                type="primary",
+                width="stretch",
+                key=f"regen_{eid}",
+            ):
+                st.session_state["seed"] = random.randint(0, 10**9)
+        count = count or 3
 
     fields = {
         "title": (title or "").strip() or "Oferta especial",
@@ -692,53 +771,39 @@ if data:
     seed = st.session_state.get("seed", 0)
     messages = build_variations(fields, style, int(count), seed)
 
-    st.caption(
-        "O link usado nas mensagens é o seu link de afiliado original (com rastreamento). "
-        "As mensagens usam *negrito* no padrão do WhatsApp."
-    )
+    msgs_left, msgs_right = st.columns([2, 1], vertical_alignment="center")
+    with msgs_left:
+        st.subheader("Mensagens prontas", icon=":material/chat:")
+        st.caption("Seu link de afiliado original (com rastreamento) aparece em todas as variações.")
+    with msgs_right:
+        with st.container(horizontal_alignment="right"):
+            st.html(
+                _copy_button_html(
+                    "\n\n———\n\n".join(messages),
+                    f"copyall-{eid}-{seed}",
+                    "Copiar todas",
+                ),
+                unsafe_allow_javascript=True,
+            )
 
     for i, msg in enumerate(messages, start=1):
-        st.markdown(f"**Variação {i}**")
-        btn_id = f"copy-{eid}-{seed}-{i}"
-        msg_json = json.dumps(msg)
-        copy_html = f"""
-        <div style="margin: 0 0 0.5rem 0;">
-          <button id="{btn_id}" style="
-            background:#25D366;color:white;border:none;padding:0.55rem 1rem;border-radius:8px;
-            font-size:0.9rem;font-weight:600;cursor:pointer;">📋 Copiar esta variação</button>
-          <span id="{btn_id}-status" style="margin-left:0.6rem;color:#555;font-size:0.85rem;"></span>
-        </div>
-        <script>
-        (function() {{
-          const btn = document.getElementById('{btn_id}');
-          const status = document.getElementById('{btn_id}-status');
-          const msg = {msg_json};
-          if (!btn) return;
-          btn.addEventListener('click', async () => {{
-            try {{
-              await navigator.clipboard.writeText(msg);
-              status.textContent = 'Copiado!';
-              const old = btn.textContent;
-              btn.textContent = '✅ Copiado!';
-              setTimeout(() => {{ status.textContent = ''; btn.textContent = old; }}, 2000);
-            }} catch (e) {{
-              status.textContent = 'Use o botão de copiar do bloco abaixo.';
-            }}
-          }});
-        }})();
-        </script>
-        """
-        st.html(copy_html, unsafe_allow_javascript=True)
-        st.code(msg, language=None, wrap_lines=True)
+        with st.container(border=True):
+            st.markdown(f"**Variação {i}**")
+            st.html(
+                _copy_button_html(msg, f"copy-{eid}-{seed}-{i}", f"Copiar variação {i}"),
+                unsafe_allow_javascript=True,
+            )
+            st.code(msg, language=None, wrap_lines=True)
 
-    st.divider()
-    st.caption(f"Plataforma: {platform_name} | Link de afiliado: {data.get('original_url', '')}")
+    st.caption(f"Plataforma: {platform_name} • Link: {data.get('original_url', '')}")
     if data.get("final_url") and data.get("final_url") != data.get("original_url"):
-        with st.expander("Link resolvido (destino)"):
+        with st.expander("Ver link de destino", icon=":material/open_in_new:"):
             st.write(data["final_url"])
 
 else:
-    st.caption(
-        "Dica: links curtos da Shopee (s.shopee.com.br) costumam exigir preenchimento manual "
-        "do título e do preço, porque a Shopee bloqueia a leitura automática."
+    st.info(
+        "Links curtos da Shopee (s.shopee.com.br) normalmente pedem título e preço preenchidos "
+        "à mão, porque a Shopee bloqueia a leitura automática. O restante é automático.",
+        title="Dica rápida",
+        icon=":material/lightbulb:",
     )

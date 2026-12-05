@@ -18,7 +18,8 @@ Aplicativo Streamlit para gerar mensagens de divulgação de links de afiliado (
   - 📱 Story / redes sociais
   - 🎁 Presente
 - Calcula o percentual de desconto automaticamente
-- Botão para **copiar cada variação** com um clique
+- Interface em etapas (link → produto → estilo) com tema visual quente
+- Botão para **copiar cada variação** e **copiar todas** com um clique
 - Botão **Gerar novas variações** para criar combinações diferentes
 
 ## Como rodar localmente
@@ -61,6 +62,8 @@ O Streamlit Cloud instalará automaticamente as dependências do `requirements.t
 ├── app.py
 ├── requirements.txt
 ├── README.md
+├── .streamlit/
+│   └── config.toml
 └── .gitignore
 ```
 

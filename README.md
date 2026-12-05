@@ -1,14 +1,25 @@
 # Gerador de Anúncios para WhatsApp
 
-Aplicativo Streamlit para gerar mensagens de divulgação de links de afiliado (Mercado Livre e Shopee) no estilo pronto para copiar e colar no WhatsApp.
+Aplicativo Streamlit para gerar mensagens de divulgação de links de afiliado (**Shopee** e **Mercado Livre**) prontas para copiar e colar no WhatsApp.
 
 ## Funcionalidades
 
-- Cola um link de afiliado da **Mercado Livre** ou **Shopee**
-- Extrai automaticamente título e preço (quando possível, inclusive em links curtos/perfis do Mercado Livre)
-- Permite ajustar título e preço manualmente
-- Gera mensagem no padrão de oferta com emojis
-- Botão para **copiar a mensagem** com um clique
+- Cola um link de afiliado da **Shopee** (`s.shopee.com.br`, `shopee.com.br`) ou **Mercado Livre** (`meli.la`, `mercadolivre`)
+- Extrai automaticamente título e preço quando o site permite (Mercado Livre)
+- Para a **Shopee**, campos de preenchimento manual (título, preço, cupom, frete, parcelamento, avaliação e loja), pois a Shopee bloqueia a leitura automática
+- Mantém o **link de afiliado original** (com rastreamento) em todas as mensagens
+- Gera **várias variações de anúncio** com estilos diferentes:
+  - 🔥 Urgência / escassez
+  - 💸 Economia / desconto
+  - ⭐ Prova social
+  - ✨ Elegante / sofisticado
+  - 😄 Divertido
+  - ✅ Minimalista / direto
+  - 📱 Story / redes sociais
+  - 🎁 Presente
+- Calcula o percentual de desconto automaticamente
+- Botão para **copiar cada variação** com um clique
+- Botão **Gerar novas variações** para criar combinações diferentes
 
 ## Como rodar localmente
 
@@ -55,5 +66,6 @@ O Streamlit Cloud instalará automaticamente as dependências do `requirements.t
 
 ## Observações
 
-- A extração automática depende da estrutura pública das páginas; alguns links podem exigir ajuste manual de título/preço.
-- Prefira links diretos de produto para melhor extração automática.
+- A extração automática depende da estrutura pública das páginas.
+- A Shopee carrega os produtos via JavaScript e exige login/verificação, então o título e o preço normalmente precisam ser preenchidos à mão.
+- Prefira links diretos de produto para melhor extração automática no Mercado Livre.

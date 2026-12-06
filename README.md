@@ -11,14 +11,18 @@ Aplicativo Streamlit para gerar mensagens de divulgação de links de afiliado (
 - Gera **várias variações de anúncio** com estilos diferentes:
   - 🔥 Urgência / escassez
   - 💸 Economia / desconto
+  - 🎯 Benefícios
   - ⭐ Prova social
   - ✨ Elegante / sofisticado
   - 😄 Divertido
   - ✅ Minimalista / direto
   - 📱 Story / redes sociais
   - 🎁 Presente
+  - 👀 Curiosidade
+- **60 modelos de anúncio** no total (6 variações por estilo), sem repetição ao gerar até 6 mensagens
 - Calcula o percentual de desconto automaticamente
 - Interface em etapas (link → produto → estilo) com tema visual quente
+- Layout **responsivo** para celular, tablet e desktop
 - Botão para **copiar cada variação** e **copiar todas** com um clique
 - Botão **Gerar novas variações** para criar combinações diferentes
 

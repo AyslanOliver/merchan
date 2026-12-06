@@ -299,8 +299,9 @@ def _link(p):
 
 
 # Cada template recebe (dados, random) e devolve uma mensagem completa.
-# Estilos: urgencia, economia, prova_social, elegante, divertido,
-#          minimalista, story, presente
+# Estilos: urgencia, economia, beneficios, prova_social, elegante,
+#          divertido, minimalista, story, presente, curiosidade
+# Cada estilo tem 6 variações para que o usuário não receba mensagens repetidas.
 
 def tpl_urgencia_1(p, r):
     return _join(
@@ -335,6 +336,39 @@ def tpl_urgencia_3(p, r):
     )
 
 
+def tpl_urgencia_4(p, r):
+    return _join(
+        "⚡ *OFERTA RELÂMPAGO!*",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "⏱️ Só enquanto durar o estoque!",
+    )
+
+
+def tpl_urgencia_5(p, r):
+    return _join(
+        "🔴 *ÚLTIMAS UNIDADES!*",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Não deixe para amanhã: amanhã pode ser tarde! 😬",
+    )
+
+
+def tpl_urgencia_6(p, r):
+    return _join(
+        "🚀 *CORRE QUE TÁ ACABANDO!*",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "O preço pode voltar a qualquer momento. Garanta o seu! 🏃",
+    )
+
+
 def tpl_economia_1(p, r):
     disc = _discount_pct(p)
     head = f"💸 *ECONOMIZE {disc}%*" if disc else "💸 *ECONOMIA DE VERDADE*"
@@ -359,6 +393,119 @@ def tpl_economia_2(p, r):
     )
 
 
+def tpl_economia_3(p, r):
+    return _join(
+        "💰 *PREÇO QUE CABE NO BOLSO*",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Economizar nunca foi tão fácil 😉",
+    )
+
+
+def tpl_economia_4(p, r):
+    disc = _discount_pct(p)
+    head = f"📉 *BAIXOU {disc}%!*" if disc else "📉 *PREÇO LÁ EM BAIXO!*"
+    return _join(
+        head,
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Aproveite: desconto assim não dura muito.",
+    )
+
+
+def tpl_economia_5(p, r):
+    return _join(
+        "🧾 *CONTA QUE FECHA*",
+        f"📦 {p['title']}",
+        "Qualidade e economia no mesmo pedido.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_economia_6(p, r):
+    return _join(
+        "💵 *MELHOR PREÇO DO DIA*",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Compare e comprove: vale a pena! ✅",
+    )
+
+
+def tpl_beneficios_1(p, r):
+    return _join(
+        "🎯 *POR QUE VALE A PENA?*",
+        f"📦 {p['title']}",
+        "✔️ Praticidade no dia a dia\n✔️ Qualidade que você sente\n✔️ Custo-benefício de verdade",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_beneficios_2(p, r):
+    return _join(
+        "✅ *ESCOLHA INTELIGENTE*",
+        f"📦 {p['title']}",
+        "Mais praticidade, menos preocupação.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Seu dia a dia agradece! 🙌",
+    )
+
+
+def tpl_beneficios_3(p, r):
+    return _join(
+        "💡 *FEITO PARA FACILITAR*",
+        f"📦 {p['title']}",
+        "Uma solução simples para uma rotina mais leve.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_beneficios_4(p, r):
+    return _join(
+        "🏆 *QUALIDADE QUE SE NOTA*",
+        f"📦 {p['title']}",
+        "Material, acabamento e desempenho pensados para durar.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_beneficios_5(p, r):
+    return _join(
+        "⚙️ *CUSTO-BENEFÍCIO EXCELENTE*",
+        f"📦 {p['title']}",
+        "Entrega o que promete — e o preço ajuda.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_beneficios_6(p, r):
+    return _join(
+        "🌟 *VALE CADA CENTAVO*",
+        f"📦 {p['title']}",
+        "Um investimento pequeno para um resultado grande.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
 def tpl_prova_social_1(p, r):
     return _join(
         "⭐ *MUITO BEM AVALIADO!* ⭐",
@@ -378,6 +525,52 @@ def tpl_prova_social_2(p, r):
         _price_line(p),
         _extras(p),
         _link(p),
+    )
+
+
+def tpl_prova_social_3(p, r):
+    return _join(
+        "👏 *APROVADO POR QUEM JÁ COMPROU*",
+        f"📦 {p['title']}",
+        f'"{r.choice(QUOTES)}" — cliente verificado',
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_prova_social_4(p, r):
+    return _join(
+        "🌟 *NOTA ALTA E RECOMENDAÇÃO*",
+        f"📦 {p['title']}",
+        "Quem usa, indica. Quem indica, volta.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_prova_social_5(p, r):
+    return _join(
+        "❤️ *FAVORITO DA GALERA*",
+        f"📦 {p['title']}",
+        "Um dos produtos mais elogiados da loja.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Vem fazer parte do time de quem aprovou! 😊",
+    )
+
+
+def tpl_prova_social_6(p, r):
+    return _join(
+        "🗣️ *TODO MUNDO FALA BEM*",
+        f"📦 {p['title']}",
+        f'"{r.choice(QUOTES)}"',
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Depoimento de quem comprou e voltou para recomendar.",
     )
 
 
@@ -404,6 +597,52 @@ def tpl_elegante_2(p, r):
     )
 
 
+def tpl_elegante_3(p, r):
+    return _join(
+        "🤍 *SIMPLESMENTE IRRESISTÍVEL*",
+        f"📦 {p['title']}",
+        "Um detalhe que faz diferença na rotina.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_elegante_4(p, r):
+    return _join(
+        "🖤 *ESCOLHA SOFISTICADA*",
+        f"📦 {p['title']}",
+        "Acabamento impecável e preço especial.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Para quem não abre mão de qualidade. 🖤",
+    )
+
+
+def tpl_elegante_5(p, r):
+    return _join(
+        "💎 *DETALHE QUE ENCANTA*",
+        f"📦 {p['title']}",
+        "Elegância que cabe no orçamento.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_elegante_6(p, r):
+    return _join(
+        "🕊️ *LEVEZA E REFINAMENTO*",
+        f"📦 {p['title']}",
+        "Uma escolha pensada para o seu bem-estar.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Curadoria especial para você. ✨",
+    )
+
+
 def tpl_divertido_1(p, r):
     return _join(
         "🤩 *ACHADINHO DO DIA!*",
@@ -427,6 +666,51 @@ def tpl_divertido_2(p, r):
     )
 
 
+def tpl_divertido_3(p, r):
+    return _join(
+        "😂 *ACHADO MILAGROSO!*",
+        f"📦 {p['title']}",
+        "Meu cartão até pediu calma 😅",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_divertido_4(p, r):
+    return _join(
+        "🙈 *NÃO CONTA PRA NINGUÉM*",
+        f"📦 {p['title']}",
+        "Esse preço é quase um segredo 🤫",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Shhh... aproveita rapidinho!",
+    )
+
+
+def tpl_divertido_5(p, r):
+    return _join(
+        "🤯 *PREÇO SURREAL!*",
+        f"📦 {p['title']}",
+        "Parece erro, mas é oferta de verdade 😄",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_divertido_6(p, r):
+    return _join(
+        "🛍️ *CLIQUE ANTES QUE EU COMPRE TUDO*",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Depois não diga que eu não avisei! 😜",
+    )
+
+
 def tpl_minimalista_1(p, r):
     return _join(
         f"📦 *{p['title']}*",
@@ -443,6 +727,52 @@ def tpl_minimalista_2(p, r):
         price_txt,
         _extras(p),
         f"👉 {p['link']}",
+    )
+
+
+def tpl_minimalista_3(p, r):
+    return _join(
+        f"📦 *{p['title']}*",
+        _price_line(p),
+        _extras(p),
+        f"🔗 {p['link']}",
+        "Sem enrolação.",
+    )
+
+
+def tpl_minimalista_4(p, r):
+    price = (p.get("price") or "").strip()
+    orig = (p.get("original_price") or "").strip()
+    if price and orig and orig != price:
+        destaque = f"🏷️ De R$ {orig} por *R$ {price}*"
+    elif price:
+        destaque = f"💰 *R$ {price}*"
+    else:
+        destaque = "💰 Confira o preço no link"
+    return _join(
+        f"📦 *{p['title']}*",
+        destaque,
+        _extras(p),
+        f"🔗 {p['link']}",
+    )
+
+
+def tpl_minimalista_5(p, r):
+    return _join(
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        f"👉 {p['link']}",
+        "Direto ao ponto.",
+    )
+
+
+def tpl_minimalista_6(p, r):
+    return _join(
+        "✅ *Oferta verificada*",
+        f"📦 {p['title']}",
+        _price_line(p),
+        f"🔗 {p['link']}",
     )
 
 
@@ -469,6 +799,51 @@ def tpl_story_2(p, r):
     )
 
 
+def tpl_story_3(p, r):
+    return _join(
+        "📲 *TÁ NO STORY, TÁ NO LINK*",
+        "Olha o achado que separamos pra você 👇",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        f"🛒 Tá aqui: {p['link']}",
+    )
+
+
+def tpl_story_4(p, r):
+    return _join(
+        "👀 *VIU AQUI PRIMEIRO*",
+        "Essa ofertinha passou no story e veio parar aqui:",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        f"🔗 {p['link']}",
+        "Salva pra não perder! 📌",
+    )
+
+
+def tpl_story_5(p, r):
+    return _join(
+        "📱 *DIRETO DO STORY*",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        f"👉 {p['link']}",
+        "Toque no link e garanta o seu!",
+    )
+
+
+def tpl_story_6(p, r):
+    return _join(
+        "🔔 *PASSOU NO STORY...*",
+        "Se interessou? Então corre:",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        f"🛒 {p['link']}",
+    )
+
+
 def tpl_presente_1(p, r):
     return _join(
         "🎁 *PARA PRESENTEAR (OU SE PRESENTEAR)*",
@@ -491,36 +866,192 @@ def tpl_presente_2(p, r):
     )
 
 
+def tpl_presente_3(p, r):
+    return _join(
+        "🎁 *PRESENTE QUE VAI FAZER SUCESSO*",
+        f"📦 {p['title']}",
+        "Surpreenda quem você gosta com algo especial.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_presente_4(p, r):
+    return _join(
+        "💝 *LEMBRANÇA CERTA*",
+        f"📦 {p['title']}",
+        "Carinho que cabe no bolso e encanta.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_presente_5(p, r):
+    return _join(
+        "🎉 *PARA SURPREENDER*",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+        "Presente com carinho e preço especial. 🎀",
+    )
+
+
+def tpl_presente_6(p, r):
+    return _join(
+        "🧡 *QUEM AMA, PRESENTEIA*",
+        f"📦 {p['title']}",
+        "Escolha certeira para qualquer ocasião.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_curiosidade_1(p, r):
+    return _join(
+        "👀 *VOCÊ JÁ VIU ISSO?*",
+        f"📦 {p['title']}",
+        "Esse é o tipo de achado que a gente não espera encontrar.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_curiosidade_2(p, r):
+    return _join(
+        "🤔 *SABIA QUE EXISTIA?*",
+        f"📦 {p['title']}",
+        "Descobri e vim compartilhar com você.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_curiosidade_3(p, r):
+    return _join(
+        "😮 *ACHEI SEM QUERER...*",
+        "E o preço me surpreendeu de um jeito!",
+        f"📦 {p['title']}",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_curiosidade_4(p, r):
+    return _join(
+        "🔎 *ACHADO DA SEMANA*",
+        f"📦 {p['title']}",
+        "Fui procurar uma coisa e encontrei essa oferta.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_curiosidade_5(p, r):
+    return _join(
+        "👀 *OLHA O QUE EU ENCONTREI*",
+        f"📦 {p['title']}",
+        "Se eu não mostrasse, ia ser egoísmo 😅",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
+def tpl_curiosidade_6(p, r):
+    return _join(
+        "💡 *DICA DE ACHADO*",
+        f"📦 {p['title']}",
+        "Uma daquelas descobertas que valem o clique.",
+        _price_line(p),
+        _extras(p),
+        _link(p),
+    )
+
+
 TEMPLATES = [
     ("urgencia", tpl_urgencia_1),
     ("urgencia", tpl_urgencia_2),
     ("urgencia", tpl_urgencia_3),
+    ("urgencia", tpl_urgencia_4),
+    ("urgencia", tpl_urgencia_5),
+    ("urgencia", tpl_urgencia_6),
     ("economia", tpl_economia_1),
     ("economia", tpl_economia_2),
+    ("economia", tpl_economia_3),
+    ("economia", tpl_economia_4),
+    ("economia", tpl_economia_5),
+    ("economia", tpl_economia_6),
+    ("beneficios", tpl_beneficios_1),
+    ("beneficios", tpl_beneficios_2),
+    ("beneficios", tpl_beneficios_3),
+    ("beneficios", tpl_beneficios_4),
+    ("beneficios", tpl_beneficios_5),
+    ("beneficios", tpl_beneficios_6),
     ("prova_social", tpl_prova_social_1),
     ("prova_social", tpl_prova_social_2),
+    ("prova_social", tpl_prova_social_3),
+    ("prova_social", tpl_prova_social_4),
+    ("prova_social", tpl_prova_social_5),
+    ("prova_social", tpl_prova_social_6),
     ("elegante", tpl_elegante_1),
     ("elegante", tpl_elegante_2),
+    ("elegante", tpl_elegante_3),
+    ("elegante", tpl_elegante_4),
+    ("elegante", tpl_elegante_5),
+    ("elegante", tpl_elegante_6),
     ("divertido", tpl_divertido_1),
     ("divertido", tpl_divertido_2),
+    ("divertido", tpl_divertido_3),
+    ("divertido", tpl_divertido_4),
+    ("divertido", tpl_divertido_5),
+    ("divertido", tpl_divertido_6),
     ("minimalista", tpl_minimalista_1),
     ("minimalista", tpl_minimalista_2),
+    ("minimalista", tpl_minimalista_3),
+    ("minimalista", tpl_minimalista_4),
+    ("minimalista", tpl_minimalista_5),
+    ("minimalista", tpl_minimalista_6),
     ("story", tpl_story_1),
     ("story", tpl_story_2),
+    ("story", tpl_story_3),
+    ("story", tpl_story_4),
+    ("story", tpl_story_5),
+    ("story", tpl_story_6),
     ("presente", tpl_presente_1),
     ("presente", tpl_presente_2),
+    ("presente", tpl_presente_3),
+    ("presente", tpl_presente_4),
+    ("presente", tpl_presente_5),
+    ("presente", tpl_presente_6),
+    ("curiosidade", tpl_curiosidade_1),
+    ("curiosidade", tpl_curiosidade_2),
+    ("curiosidade", tpl_curiosidade_3),
+    ("curiosidade", tpl_curiosidade_4),
+    ("curiosidade", tpl_curiosidade_5),
+    ("curiosidade", tpl_curiosidade_6),
 ]
+
 
 STYLE_LABELS = {
     "auto": "🎲 Aleatório",
     "urgencia": "🔥 Urgência",
     "economia": "💸 Economia",
+    "beneficios": "🎯 Benefícios",
     "prova_social": "⭐ Prova social",
     "elegante": "✨ Elegante",
     "divertido": "😄 Divertido",
     "minimalista": "✅ Minimalista",
     "story": "📱 Story",
     "presente": "🎁 Presente",
+    "curiosidade": "👀 Curiosidade",
 }
 
 

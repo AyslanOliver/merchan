@@ -3,10 +3,11 @@ import requests
 from bs4 import BeautifulSoup
 import re
 import json
+import html
 import random
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse, parse_qsl, urlencode, urlunparse
 
 st.set_page_config(
     page_title="Gerador de anÃƒÂºncios para WhatsApp",
@@ -16,6 +17,7 @@ st.set_page_config(
 
 PLATFORM_NAMES = {"mercado_livre": "Mercado Livre", "shopee": "Shopee"}
 HISTORY_FILE = Path(__file__).with_name("historico_anuncios.json")
+CONFIG_FILE = Path(__file__).with_name("config_app.json")
 MAX_HISTORY = 50
 
 
@@ -48,8 +50,48 @@ def _add_history_entry(entry: dict) -> list[dict]:
     return entries
 
 
+def _load_config() -> dict:
+    if not CONFIG_FILE.exists():
+        return {}
+    try:
+        data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_config(cfg: dict) -> None:
+    try:
+        CONFIG_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
 def _wa_link(text: str) -> str:
     return "https://wa.me/?text=" + quote(text, safe="")
+
+
+def _apply_utm(url: str, source: str = "", medium: str = "", campaign: str = "") -> str:
+    if not url:
+        return url
+    params = {}
+    if (source or "").strip():
+        params["utm_source"] = source.strip()
+    if (medium or "").strip():
+        params["utm_medium"] = medium.strip()
+    if (campaign or "").strip():
+        params["utm_campaign"] = campaign.strip()
+    if not params:
+        return url
+    try:
+        parts = urlparse(url)
+        q = dict(parse_qsl(parts.query, keep_blank_values=True))
+        for k, v in params.items():
+            q.setdefault(k, v)  # preserva parâmetros existentes (inclui afiliado)
+        return urlunparse(parts._replace(query=urlencode(q, doseq=True)))
+    except Exception:
+        sep = "&" if "?" in url else "?"
+        return url + sep + urlencode(params)
 
 # ---------- DetecÃƒÂ§ÃƒÂ£o / extraÃƒÂ§ÃƒÂ£o ----------
 
@@ -1337,6 +1379,15 @@ def build_variations(p, style, count, seed, recent_keys=None):
 
 # ---------- UI ----------
 
+def _wa_preview_html(text: str) -> str:
+    safe = html.escape(text or "").replace("\n", "<br>")
+    return f"""
+    <div style="max-width:420px;padding:12px 14px;border-radius:14px 14px 4px 14px;background:#DCF8C6;border:1px solid #cfe9ba;color:#1f2937;font-size:0.92rem;line-height:1.45;white-space:normal;word-wrap:break-word;">
+      {safe}
+    </div>
+    """
+
+
 def _copy_button_html(text, btn_id, label, align="flex-start"):
     text_json = json.dumps(text)
     return f"""
@@ -1390,13 +1441,16 @@ st.html(
     """
 )
 
+st.session_state.setdefault("config", _load_config())
+cfg = st.session_state.get("config", {})
 st.session_state.setdefault("data", None)
 st.session_state.setdefault("eid", 0)
 st.session_state.setdefault("seed", random.randint(0, 10**9))
 st.session_state.setdefault("history", _load_history())
-st.session_state.setdefault("signature", "")
+st.session_state.setdefault("signature", cfg.get("signature", ""))
 st.session_state.setdefault("recent_tpl_keys", [])
 st.session_state.setdefault("last_gen_sig", None)
+st.session_state.setdefault("batch_out", "")
 
 with st.container(key="app-shell"):
     st.title("Gerador de anÃƒÂºncios para WhatsApp", icon=":material/campaign:")
@@ -1559,6 +1613,29 @@ with st.container(key="app-shell"):
                     help="Texto acrescentado ao final de cada mensagem.",
                 )
 
+                st.markdown("**UTM opcional (rastreamento)**")
+                utm1, utm2, utm3 = st.columns(3)
+                with utm1:
+                    utm_source = st.text_input("utm_source", key=f"utm_source_{eid}", placeholder="ex: whatsapp")
+                with utm2:
+                    utm_medium = st.text_input("utm_medium", key=f"utm_medium_{eid}", placeholder="ex: grupo")
+                with utm3:
+                    utm_campaign = st.text_input("utm_campaign", key=f"utm_campaign_{eid}", placeholder="ex: oferta-semana")
+
+        utm_source = locals().get("utm_source", "")
+        utm_medium = locals().get("utm_medium", "")
+        utm_campaign = locals().get("utm_campaign", "")
+        share_link = _apply_utm(data.get("original_url", ""), utm_source, utm_medium, utm_campaign)
+
+        link_cols = st.columns([3, 1], vertical_alignment="center")
+        with link_cols[0]:
+            st.caption(f"Link usado nas mensagens: {share_link}")
+        with link_cols[1]:
+            st.html(
+                _copy_button_html(share_link, f"copylink-{eid}", "Copiar s? o link", align="flex-end"),
+                unsafe_allow_javascript=True,
+            )
+
         with st.container(border=True):
             st.subheader("3. Escolha o estilo", icon=":material/palette:")
             style = st.pills(
@@ -1618,7 +1695,7 @@ with st.container(key="app-shell"):
             "title": (title or "").strip() or "Oferta especial",
             "price": (price or "").strip(),
             "original_price": (original_price or "").strip(),
-            "link": data.get("original_url", ""),
+            "link": share_link,
             "platform_name": platform_name,
             "coupon": (coupon or "").strip(),
             "installments": (installments or "").strip(),
@@ -1668,7 +1745,7 @@ with st.container(key="app-shell"):
                     width="stretch",
                 )
 
-        save_col, hist_col = st.columns([1, 1])
+        save_col, export_col, hist_col = st.columns([1, 1, 2])
         with save_col:
             if st.button("Salvar no hist?rico", icon=":material/save:", key=f"save_{eid}_{seed}", width="stretch"):
                 entry = {
@@ -1684,16 +1761,27 @@ with st.container(key="app-shell"):
                 }
                 st.session_state["history"] = _add_history_entry(entry)
                 st.success("Salvo no hist?rico.", icon=":material/check_circle:")
+        with export_col:
+            export_name = f"anuncios_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+            st.download_button(
+                "Exportar .txt",
+                data=all_text,
+                file_name=export_name,
+                mime="text/plain",
+                icon=":material/download:",
+                width="stretch",
+                key=f"dl_{eid}_{seed}",
+            )
         with hist_col:
             st.caption("O hist?rico fica salvo localmente neste computador (arquivo historico_anuncios.json).")
 
         for i, msg in enumerate(messages, start=1):
             with st.container(border=True):
-                st.markdown(f"**VariaÃ§Ã£o {i}**")
+                st.markdown(f"**Varia??o {i}**")
                 action_left, action_right = st.columns([2, 1], vertical_alignment="center")
                 with action_left:
                     st.html(
-                        _copy_button_html(msg, f"copy-{eid}-{seed}-{i}", f"Copiar variaÃ§Ã£o {i}"),
+                        _copy_button_html(msg, f"copy-{eid}-{seed}-{i}", f"Copiar varia??o {i}"),
                         unsafe_allow_javascript=True,
                     )
                 with action_right:
@@ -1703,7 +1791,14 @@ with st.container(key="app-shell"):
                         icon=":material/send:",
                         width="stretch",
                     )
-                st.code(msg, language=None, wrap_lines=True)
+                st.caption(f"{len(msg)} caracteres")
+                prev_col, code_col = st.columns([1, 1])
+                with prev_col:
+                    st.markdown("**Pr?via (estilo WhatsApp)**")
+                    st.html(_wa_preview_html(msg), unsafe_allow_javascript=False)
+                with code_col:
+                    st.markdown("**Texto para copiar**")
+                    st.code(msg, language=None, wrap_lines=True)
         st.caption(f"Plataforma: {platform_name} Ã¢â‚¬Â¢ Link: {data.get('original_url', '')}")
         if data.get("final_url") and data.get("final_url") != data.get("original_url"):
             with st.expander("Ver link de destino", icon=":material/open_in_new:"):
@@ -1717,6 +1812,81 @@ with st.container(key="app-shell"):
             icon=":material/lightbulb:",
         )
 
+
+    with st.expander("Modo lote (v?rios links)", icon=":material/playlist_add:"):
+        st.caption("Cole um link por linha (m?x. 10). Gera 1 mensagem por link.")
+        batch_links = st.text_area(
+            "Links (um por linha)",
+            key="batch_links",
+            height=140,
+            placeholder="https://meli.la/...\nhttps://s.shopee.com.br/...",
+        )
+        batch_col1, batch_col2 = st.columns([1, 1])
+        with batch_col1:
+            batch_style = st.selectbox(
+                "Estilo do lote",
+                options=list(STYLE_LABELS.keys()),
+                format_func=lambda k: STYLE_LABELS[k],
+                index=0,
+                key="batch_style",
+            )
+        with batch_col2:
+            batch_size = st.selectbox(
+                "Tamanho do lote",
+                options=["curto", "medio", "longo"],
+                format_func=lambda x: {"curto": "Curto", "medio": "M?dio", "longo": "Longo"}[x],
+                index=1,
+                key="batch_size",
+            )
+        batch_emoji = st.toggle("Emojis no lote", value=True, key="batch_emoji")
+        batch_sig = st.text_input("Assinatura do lote (opcional)", key="batch_sig", placeholder="Ex: Siga @minhaloja")
+        if st.button("Gerar lote", icon=":material/bolt:", key="run_batch"):
+            links = [l.strip() for l in (batch_links or "").splitlines() if l.strip()]
+            links = links[:10]
+            if not links:
+                st.warning("Cole ao menos 1 link.", icon=":material/warning:")
+            else:
+                results = []
+                prog = st.progress(0, text="Gerando lote...")
+                for i, lk in enumerate(links, start=1):
+                    platform = detect_platform(lk)
+                    if not platform:
+                        msg = f"Link n?o reconhecido: {lk}"
+                    else:
+                        title, price, original_price, image_url, final_url, success = extract_product_info(lk, platform)
+                        p = {
+                            "title": title or "Oferta especial",
+                            "price": price or "",
+                            "original_price": original_price or "",
+                            "link": lk,
+                            "platform_name": PLATFORM_NAMES.get(platform, "Loja"),
+                            "coupon": "",
+                            "installments": "",
+                            "rating": "",
+                            "shop": "",
+                            "free_shipping": False,
+                            "signature": "",
+                        }
+                        msgs, _ = build_variations(p, batch_style, 1, random.randint(0, 10**9), recent_keys=[])
+                        msg = _post_process_message(msgs[0], batch_size, batch_emoji)
+                        if batch_sig.strip():
+                            sfx = _strip_emojis(batch_sig.strip()) if not batch_emoji else batch_sig.strip()
+                            if sfx:
+                                msg = msg.rstrip() + "\n\n" + sfx
+                    results.append(msg)
+                    prog.progress(i / len(links), text=f"Gerando lote... ({i}/{len(links)})")
+                st.session_state["batch_out"] = "\n\n====================\n\n".join(results)
+                st.success(f"Lote gerado: {len(results)} mensagem(ns).", icon=":material/check_circle:")
+        if st.session_state.get("batch_out"):
+            st.text_area("Resultado do lote", value=st.session_state["batch_out"], height=260, key="batch_out_view")
+            st.download_button(
+                "Exportar lote .txt",
+                data=st.session_state["batch_out"],
+                file_name=f"lote_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt",
+                mime="text/plain",
+                icon=":material/download:",
+                key="batch_dl",
+            )
     history = st.session_state.get("history", [])
     with st.expander("Hist?rico local", icon=":material/history:"):
         if not history:

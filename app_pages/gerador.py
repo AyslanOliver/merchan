@@ -471,7 +471,7 @@ def _price_line(p):
     price = (p.get("price") or "").strip()
     orig = (p.get("original_price") or "").strip()
     if price and orig and orig != price:
-        return f"ðŸ·ï¸ De R$ {orig} por *R$ {price}*"
+        return f"🏷️ De R$ {orig} por *R$ {price}*"
     if price:
         return f"💰 Por apenas *R$ {price}*"
     return "💰 Confira o preço especial no link!"
@@ -482,13 +482,13 @@ def _extras(p):
     if p.get("free_shipping"):
         out.append("🚚 *Frete grátis*")
     if p.get("coupon"):
-        out.append(f"ðŸŽŸï¸ Cupom: *{p['coupon']}*")
+        out.append(f"🎟️ Cupom: *{p['coupon']}*")
     if p.get("installments"):
         out.append(f"💳 {p['installments']}")
     if p.get("rating"):
-        out.append(f"â­ {p['rating']}")
+        out.append(f"⭐ {p['rating']}")
     if p.get("shop"):
-        out.append(f"ðŸ¬ Loja: {p['shop']}")
+        out.append(f"🏬 Loja: {p['shop']}")
     return "\n".join(out)
 
 
@@ -503,18 +503,18 @@ def _link(p):
 
 def tpl_urgencia_1(p, r):
     return _join(
-        "Ã°Å¸â€Â¥ *OFERTA IMPERDÃƒÂVEL!* Ã°Å¸â€Â¥",
+        "🔥 *OFERTA IMPERDÍVEL!* 🔥",
         f"📦 {p['title']}",
         _price_line(p),
         _extras(p),
         _link(p),
-        "Ã¢ÂÂ³ Corre, ÃƒÂ© por tempo limitado!",
+        "⏳ Corre, é por tempo limitado!",
     )
 
 
 def tpl_urgencia_2(p, r):
     return _join(
-        "Ã¢ÂÂ° *Ãƒâ€° AGORA OU NUNCA!*",
+        "⏰ *É AGORA OU NUNCA!*",
         f"📦 {p['title']}",
         _price_line(p),
         _extras(p),
@@ -530,24 +530,24 @@ def tpl_urgencia_3(p, r):
         _price_line(p),
         _extras(p),
         _link(p),
-        "Quando acabar, acabou! Ã°Å¸ÂÆ’Ã°Å¸â€™Â¨",
+        "Quando acabar, acabou! 🏃💨",
     )
 
 
 def tpl_urgencia_4(p, r):
     return _join(
-        "âš¡ *OFERTA RELÃ‚MPAGO!*",
+        "⚡ *OFERTA RELÂMPAGO!*",
         f"📦 {p['title']}",
         _price_line(p),
         _extras(p),
         _link(p),
-        "Ã¢ÂÂ±Ã¯Â¸Â SÃƒÂ³ enquanto durar o estoque!",
+        "⏱️ Só enquanto durar o estoque!",
     )
 
 
 def tpl_urgencia_5(p, r):
     return _join(
-        "Ã°Å¸â€Â´ *ÃƒÅ¡LTIMAS UNIDADES!*",
+        "🔴 *ÚLTIMAS UNIDADES!*",
         f"📦 {p['title']}",
         _price_line(p),
         _extras(p),
@@ -558,12 +558,12 @@ def tpl_urgencia_5(p, r):
 
 def tpl_urgencia_6(p, r):
     return _join(
-        "Ã°Å¸Å¡â‚¬ *CORRE QUE TÃƒÂ ACABANDO!*",
+        "🚀 *CORRE QUE TÁ ACABANDO!*",
         f"📦 {p['title']}",
         _price_line(p),
         _extras(p),
         _link(p),
-        "O preÃƒÂ§o pode voltar a qualquer momento. Garanta o seu! Ã°Å¸ÂÆ’",
+        "O preço pode voltar a qualquer momento. Garanta o seu! 🏃",
     )
 
 
@@ -587,7 +587,7 @@ def tpl_economia_2(p, r):
         _price_line(p),
         _extras(p),
         _link(p),
-        "Aproveite antes que o preÃƒÂ§o volte! Ã¢Â¬â€ Ã¯Â¸Â",
+        "Aproveite antes que o preço volte! ⬆️",
     )
 
 
@@ -604,7 +604,7 @@ def tpl_economia_3(p, r):
 
 def tpl_economia_4(p, r):
     disc = _discount_pct(p)
-    head = f"Ã°Å¸â€œâ€° *BAIXOU {disc}%!*" if disc else "Ã°Å¸â€œâ€° *PREÃƒâ€¡O LÃƒÂ EM BAIXO!*"
+    head = f"📉 *BAIXOU {disc}%!*" if disc else "📉 *PREÇO LÁ EM BAIXO!*"
     return _join(
         head,
         f"📦 {p['title']}",
@@ -633,7 +633,7 @@ def tpl_economia_6(p, r):
         _price_line(p),
         _extras(p),
         _link(p),
-        "Compare e comprove: vale a pena! âœ…",
+        "Compare e comprove: vale a pena! ✅",
     )
 
 
@@ -641,7 +641,7 @@ def tpl_beneficios_1(p, r):
     return _join(
         "🎯 *POR QUE VALE A PENA?*",
         f"📦 {p['title']}",
-        "Ã¢Å“â€Ã¯Â¸Â Praticidade no dia a dia\nÃ¢Å“â€Ã¯Â¸Â Qualidade que vocÃƒÂª sente\nÃ¢Å“â€Ã¯Â¸Â Custo-benefÃƒÂ­cio de verdade",
+        "✔️ Praticidade no dia a dia\n✔️ Qualidade que você sente\n✔️ Custo-benefício de verdade",
         _price_line(p),
         _extras(p),
         _link(p),
@@ -650,7 +650,7 @@ def tpl_beneficios_1(p, r):
 
 def tpl_beneficios_2(p, r):
     return _join(
-        "âœ… *ESCOLHA INTELIGENTE*",
+        "✅ *ESCOLHA INTELIGENTE*",
         f"📦 {p['title']}",
         "Mais praticidade, menos preocupação.",
         _price_line(p),
@@ -673,7 +673,7 @@ def tpl_beneficios_3(p, r):
 
 def tpl_beneficios_4(p, r):
     return _join(
-        "Ã°Å¸Ââ€  *QUALIDADE QUE SE NOTA*",
+        "🏆 *QUALIDADE QUE SE NOTA*",
         f"📦 {p['title']}",
         "Material, acabamento e desempenho pensados para durar.",
         _price_line(p),
@@ -684,9 +684,9 @@ def tpl_beneficios_4(p, r):
 
 def tpl_beneficios_5(p, r):
     return _join(
-        "Ã¢Å¡â„¢Ã¯Â¸Â *CUSTO-BENEFÃƒÂCIO EXCELENTE*",
+        "⚙️ *CUSTO-BENEFÍCIO EXCELENTE*",
         f"📦 {p['title']}",
-        "Entrega o que promete Ã¢â‚¬â€ e o preÃƒÂ§o ajuda.",
+        "Entrega o que promete — e o preço ajuda.",
         _price_line(p),
         _extras(p),
         _link(p),
@@ -695,7 +695,7 @@ def tpl_beneficios_5(p, r):
 
 def tpl_beneficios_6(p, r):
     return _join(
-        "Ã°Å¸Å’Å¸ *VALE CADA CENTAVO*",
+        "🌟 *VALE CADA CENTAVO*",
         f"📦 {p['title']}",
         "Um investimento pequeno para um resultado grande.",
         _price_line(p),
@@ -706,9 +706,9 @@ def tpl_beneficios_6(p, r):
 
 def tpl_prova_social_1(p, r):
     return _join(
-        "â­ *MUITO BEM AVALIADO!* â­",
+        "⭐ *MUITO BEM AVALIADO!* ⭐",
         f"📦 {p['title']}",
-        f'"{r.choice(QUOTES)}" Ã¢â‚¬â€ quem jÃƒÂ¡ comprou',
+        f'"{r.choice(QUOTES)}" — quem já comprou',
         _price_line(p),
         _extras(p),
         _link(p),
@@ -717,9 +717,9 @@ def tpl_prova_social_1(p, r):
 
 def tpl_prova_social_2(p, r):
     return _join(
-        "Ã°Å¸Ââ€  *UM DOS MAIS VENDIDOS*",
+        "🏆 *UM DOS MAIS VENDIDOS*",
         f"📦 {p['title']}",
-        "Quem compra, recomenda e volta pra comprar mais â¤ï¸",
+        "Quem compra, recomenda e volta pra comprar mais ❤️",
         _price_line(p),
         _extras(p),
         _link(p),
@@ -728,9 +728,9 @@ def tpl_prova_social_2(p, r):
 
 def tpl_prova_social_3(p, r):
     return _join(
-        "Ã°Å¸â€˜Â *APROVADO POR QUEM JÃƒÂ COMPROU*",
+        "👏 *APROVADO POR QUEM JÁ COMPROU*",
         f"📦 {p['title']}",
-        f'"{r.choice(QUOTES)}" Ã¢â‚¬â€ cliente verificado',
+        f'"{r.choice(QUOTES)}" — cliente verificado',
         _price_line(p),
         _extras(p),
         _link(p),
@@ -750,19 +750,19 @@ def tpl_prova_social_4(p, r):
 
 def tpl_prova_social_5(p, r):
     return _join(
-        "â¤ï¸ *FAVORITO DA GALERA*",
+        "❤️ *FAVORITO DA GALERA*",
         f"📦 {p['title']}",
         "Um dos produtos mais elogiados da loja.",
         _price_line(p),
         _extras(p),
         _link(p),
-        "Vem fazer parte do time de quem aprovou! Ã°Å¸ËœÅ ",
+        "Vem fazer parte do time de quem aprovou! 😊",
     )
 
 
 def tpl_prova_social_6(p, r):
     return _join(
-        "Ã°Å¸â€”Â£Ã¯Â¸Â *TODO MUNDO FALA BEM*",
+        "🗣️ *TODO MUNDO FALA BEM*",
         f"📦 {p['title']}",
         f'"{r.choice(QUOTES)}"',
         _price_line(p),
@@ -780,7 +780,7 @@ def tpl_elegante_1(p, r):
         _price_line(p),
         _extras(p),
         _link(p),
-        "Qualidade que vocÃƒÂª merece. Ã°Å¸Â¤Â",
+        "Qualidade que você merece. 🤍",
     )
 
 
@@ -797,7 +797,7 @@ def tpl_elegante_2(p, r):
 
 def tpl_elegante_3(p, r):
     return _join(
-        "Ã°Å¸Â¤Â *SIMPLESMENTE IRRESISTÃƒÂVEL*",
+        "🤍 *SIMPLESMENTE IRRESISTÍVEL*",
         f"📦 {p['title']}",
         "Um detalhe que faz diferença na rotina.",
         _price_line(p),
@@ -831,7 +831,7 @@ def tpl_elegante_5(p, r):
 
 def tpl_elegante_6(p, r):
     return _join(
-        "Ã°Å¸â€¢Å Ã¯Â¸Â *LEVEZA E REFINAMENTO*",
+        "🕊️ *LEVEZA E REFINAMENTO*",
         f"📦 {p['title']}",
         "Uma escolha pensada para o seu bem-estar.",
         _price_line(p),
@@ -855,7 +855,7 @@ def tpl_divertido_1(p, r):
 
 def tpl_divertido_2(p, r):
     return _join(
-        "Ã°Å¸â€ºâ€™ *JÃƒÂ PRO CARRINHO!*",
+        "🛒 *JÁ PRO CARRINHO!*",
         f"📦 {p['title']}",
         _price_line(p),
         _extras(p),
@@ -900,7 +900,7 @@ def tpl_divertido_5(p, r):
 
 def tpl_divertido_6(p, r):
     return _join(
-        "Ã°Å¸â€ºÂÃ¯Â¸Â *CLIQUE ANTES QUE EU COMPRE TUDO*",
+        "🛍️ *CLIQUE ANTES QUE EU COMPRE TUDO*",
         f"📦 {p['title']}",
         _price_line(p),
         _extras(p),
@@ -914,7 +914,7 @@ def tpl_minimalista_1(p, r):
         f"📦 *{p['title']}*",
         _price_line(p),
         _extras(p),
-        f"Ã°Å¸â€â€” {p['link']}",
+        f"🔗 {p['link']}",
     )
 
 
@@ -933,7 +933,7 @@ def tpl_minimalista_3(p, r):
         f"📦 *{p['title']}*",
         _price_line(p),
         _extras(p),
-        f"Ã°Å¸â€â€” {p['link']}",
+        f"🔗 {p['link']}",
         "Sem enrolação.",
     )
 
@@ -942,7 +942,7 @@ def tpl_minimalista_4(p, r):
     price = (p.get("price") or "").strip()
     orig = (p.get("original_price") or "").strip()
     if price and orig and orig != price:
-        destaque = f"ðŸ·ï¸ De R$ {orig} por *R$ {price}*"
+        destaque = f"🏷️ De R$ {orig} por *R$ {price}*"
     elif price:
         destaque = f"💰 *R$ {price}*"
     else:
@@ -951,7 +951,7 @@ def tpl_minimalista_4(p, r):
         f"📦 *{p['title']}*",
         destaque,
         _extras(p),
-        f"Ã°Å¸â€â€” {p['link']}",
+        f"🔗 {p['link']}",
     )
 
 
@@ -967,10 +967,10 @@ def tpl_minimalista_5(p, r):
 
 def tpl_minimalista_6(p, r):
     return _join(
-        "âœ… *Oferta verificada*",
+        "✅ *Oferta verificada*",
         f"📦 {p['title']}",
         _price_line(p),
-        f"Ã°Å¸â€â€” {p['link']}",
+        f"🔗 {p['link']}",
     )
 
 
@@ -992,14 +992,14 @@ def tpl_story_2(p, r):
         f"📦 {p['title']}",
         _price_line(p),
         _extras(p),
-        f"Ã°Å¸â€â€” {p['link']}",
+        f"🔗 {p['link']}",
         "Corre que essa é rapidinha! ⚡",
     )
 
 
 def tpl_story_3(p, r):
     return _join(
-        "Ã°Å¸â€œÂ² *TÃƒÂ NO STORY, TÃƒÂ NO LINK*",
+        "📲 *TÁ NO STORY, TÁ NO LINK*",
         "Olha o achado que separamos pra você 👇",
         f"📦 {p['title']}",
         _price_line(p),
@@ -1015,7 +1015,7 @@ def tpl_story_4(p, r):
         f"📦 {p['title']}",
         _price_line(p),
         _extras(p),
-        f"Ã°Å¸â€â€” {p['link']}",
+        f"🔗 {p['link']}",
         "Salva pra não perder! 📌",
     )
 
@@ -1033,7 +1033,7 @@ def tpl_story_5(p, r):
 
 def tpl_story_6(p, r):
     return _join(
-        "Ã°Å¸â€â€ *PASSOU NO STORY...*",
+        "🔔 *PASSOU NO STORY...*",
         "Se interessou? Então corre:",
         f"📦 {p['title']}",
         _price_line(p),
@@ -1044,7 +1044,7 @@ def tpl_story_6(p, r):
 
 def tpl_presente_1(p, r):
     return _join(
-        "ðŸŽ *PARA PRESENTEAR (OU SE PRESENTEAR)*",
+        "🎁 *PARA PRESENTEAR (OU SE PRESENTEAR)*",
         f"📦 {p['title']}",
         "Presente bom é presente que cabe no bolso 😉",
         _price_line(p),
@@ -1055,18 +1055,18 @@ def tpl_presente_1(p, r):
 
 def tpl_presente_2(p, r):
     return _join(
-        "Ã°Å¸â€™Â *PRESENTE CERTO, PREÃƒâ€¡O MELHOR AINDA*",
+        "💝 *PRESENTE CERTO, PREÇO MELHOR AINDA*",
         f"📦 {p['title']}",
         _price_line(p),
         _extras(p),
         _link(p),
-        "Quem recebe, ama. Quem paga, economiza! â¤ï¸",
+        "Quem recebe, ama. Quem paga, economiza! ❤️",
     )
 
 
 def tpl_presente_3(p, r):
     return _join(
-        "ðŸŽ *PRESENTE QUE VAI FAZER SUCESSO*",
+        "🎁 *PRESENTE QUE VAI FAZER SUCESSO*",
         f"📦 {p['title']}",
         "Surpreenda quem você gosta com algo especial.",
         _price_line(p),
@@ -1077,7 +1077,7 @@ def tpl_presente_3(p, r):
 
 def tpl_presente_4(p, r):
     return _join(
-        "Ã°Å¸â€™Â *LEMBRANÃƒâ€¡A CERTA*",
+        "💝 *LEMBRANÇA CERTA*",
         f"📦 {p['title']}",
         "Carinho que cabe no bolso e encanta.",
         _price_line(p),
@@ -1110,7 +1110,7 @@ def tpl_presente_6(p, r):
 
 def tpl_curiosidade_1(p, r):
     return _join(
-        "Ã°Å¸â€˜â‚¬ *VOCÃƒÅ  JÃƒÂ VIU ISSO?*",
+        "👀 *VOCÊ JÁ VIU ISSO?*",
         f"📦 {p['title']}",
         "Esse é o tipo de achado que a gente não espera encontrar.",
         _price_line(p),
@@ -1121,7 +1121,7 @@ def tpl_curiosidade_1(p, r):
 
 def tpl_curiosidade_2(p, r):
     return _join(
-        "Ã°Å¸Â¤â€ *SABIA QUE EXISTIA?*",
+        "🤔 *SABIA QUE EXISTIA?*",
         f"📦 {p['title']}",
         "Descobri e vim compartilhar com você.",
         _price_line(p),
@@ -1143,7 +1143,7 @@ def tpl_curiosidade_3(p, r):
 
 def tpl_curiosidade_4(p, r):
     return _join(
-        "Ã°Å¸â€Å½ *ACHADO DA SEMANA*",
+        "🔎 *ACHADO DA SEMANA*",
         f"📦 {p['title']}",
         "Fui procurar uma coisa e encontrei essa oferta.",
         _price_line(p),
@@ -1240,15 +1240,15 @@ TEMPLATES = [
 
 STYLE_LABELS = {
     "auto": "🎲 Aleatório",
-    "urgencia": "Ã°Å¸â€Â¥ UrgÃƒÂªncia",
+    "urgencia": "🔥 Urgência",
     "economia": "💸 Economia",
     "beneficios": "🎯 Benefícios",
-    "prova_social": "â­ Prova social",
-    "elegante": "âœ¨ Elegante",
+    "prova_social": "⭐ Prova social",
+    "elegante": "✨ Elegante",
     "divertido": "😄 Divertido",
-    "minimalista": "âœ… Minimalista",
+    "minimalista": "✅ Minimalista",
     "story": "📱 Story",
-    "presente": "ðŸŽ Presente",
+    "presente": "🎁 Presente",
     "curiosidade": "👀 Curiosidade",
 }
 
@@ -1287,7 +1287,7 @@ def _strip_emojis(text: str) -> str:
         if not s:
             cleaned.append("")
             continue
-        s = re.sub(r"^[\-*??|]+\s*", "", s).strip()
+        s = re.sub(r"^[\-*•·|]+\s*", "", s).strip()
         s = re.sub(r"\s{2,}", " ", s).strip()
         if s:
             cleaned.append(s)
@@ -1323,7 +1323,7 @@ def _apply_size(text: str, size: str) -> str:
         return "\n\n".join(out).strip()
     if size == "longo":
         if len(blocks) < 5:
-            extra = "Aproveite enquanto essa oferta est? dispon?vel."
+            extra = "Aproveite enquanto essa oferta está disponível."
             if extra.lower() not in text.lower():
                 return text.rstrip() + "\n\n" + extra
         return text
@@ -1516,7 +1516,7 @@ with st.container(key="app-shell"):
             )
         elif platform == "shopee":
             st.info(
-                "A Shopee nÃƒÂ£o libera a leitura automÃƒÂ¡tica. Preencha o tÃƒÂ­tulo e o preÃƒÂ§o abaixo Ã¢â‚¬â€ "
+                "A Shopee não libera a leitura automática. Preencha o título e o preço abaixo — "
                 "ou deixe em branco para uma mensagem genérica. Seu link de afiliado é mantido.",
                 title="Preencha os detalhes do produto",
                 icon=":material/edit_note:",
@@ -1541,7 +1541,7 @@ with st.container(key="app-shell"):
                     )
 
             if data.get("image_url"):
-                st.image(data["image_url"], caption="Imagem detectada (pr?via)", width=220)
+                st.image(data["image_url"], caption="Imagem detectada (prévia)", width=220)
 
             title = st.text_input(
                 "Título do produto",
@@ -1553,7 +1553,7 @@ with st.container(key="app-shell"):
             col1, col2 = st.columns(2)
             with col1:
                 original_price = st.text_input(
-                    "PreÃƒÂ§o original (de) Ã¢â‚¬â€ opcional",
+                    "Preço original (de) — opcional",
                     value=data.get("original_price", ""),
                     key=f"orig_{eid}",
                     placeholder="Ex: 129,90",
@@ -1606,7 +1606,7 @@ with st.container(key="app-shell"):
                 if sig_key not in st.session_state:
                     st.session_state[sig_key] = cfg.get("signature", "")
                 signature = st.text_input(
-                    "Assinatura / rodap? (opcional)",
+                    "Assinatura / rodapé (opcional)",
                     key=sig_key,
                     placeholder="Ex: Siga @minhaloja para mais achadinhos",
                     help="Texto acrescentado ao final de cada mensagem.",
@@ -1635,7 +1635,7 @@ with st.container(key="app-shell"):
             st.caption(f"Link usado nas mensagens: {share_link}")
         with link_cols[1]:
             st.html(
-                _copy_button_html(share_link, f"copylink-{eid}", "Copiar s? o link", align="flex-end"),
+                _copy_button_html(share_link, f"copylink-{eid}", "Copiar só o link", align="flex-end"),
                 unsafe_allow_javascript=True,
             )
 
@@ -1694,7 +1694,7 @@ with st.container(key="app-shell"):
             size = size or "medio"
             use_emojis = bool(use_emojis)
 
-            if st.button("Salvar configura??es como padr?o", icon=":material/settings:", key=f"save_cfg_{eid}"):
+            if st.button("Salvar configurações como padrão", icon=":material/settings:", key=f"save_cfg_{eid}"):
                 _save_config({
                     "signature": (locals().get("signature", "") or "").strip(),
                     "utm_source": (locals().get("utm_source", "") or "").strip(),
@@ -1705,7 +1705,7 @@ with st.container(key="app-shell"):
                     "use_emojis": bool(use_emojis),
                 })
                 st.session_state["config"] = _load_config()
-                st.success("Configura??es padr?o salvas.", icon=":material/check_circle:")
+                st.success("Configurações padrão salvas.", icon=":material/check_circle:")
 
         fields = {
             "title": (title or "").strip() or "Oferta especial",
@@ -1741,7 +1741,7 @@ with st.container(key="app-shell"):
         msgs_left, msgs_right = st.columns([2, 1], vertical_alignment="center")
         with msgs_left:
             st.subheader("Mensagens prontas", icon=":material/chat:")
-            st.caption("Seu link de afiliado original (com rastreamento) aparece em todas as varia??es.")
+            st.caption("Seu link de afiliado original (com rastreamento) aparece em todas as variações.")
         with msgs_right:
             all_text = "\n\n---\n\n".join(messages)
             with st.container(horizontal_alignment="right"):
@@ -1755,7 +1755,7 @@ with st.container(key="app-shell"):
                     unsafe_allow_javascript=True,
                 )
                 st.link_button(
-                    "Abrir no WhatsApp (1? msg)",
+                    "Abrir no WhatsApp (1ª msg)",
                     _wa_link(messages[0]),
                     icon=":material/send:",
                     width="stretch",
@@ -1763,7 +1763,7 @@ with st.container(key="app-shell"):
 
         save_col, export_col, hist_col = st.columns([1, 1, 2])
         with save_col:
-            if st.button("Salvar no hist?rico", icon=":material/save:", key=f"save_{eid}_{seed}", width="stretch"):
+            if st.button("Salvar no histórico", icon=":material/save:", key=f"save_{eid}_{seed}", width="stretch"):
                 entry = {
                     "ts": datetime.now().strftime("%Y-%m-%d %H:%M"),
                     "platform": platform_name,
@@ -1776,7 +1776,7 @@ with st.container(key="app-shell"):
                     "messages": messages,
                 }
                 st.session_state["history"] = _add_history_entry(entry)
-                st.success("Salvo no hist?rico.", icon=":material/check_circle:")
+                st.success("Salvo no histórico.", icon=":material/check_circle:")
         with export_col:
             export_name = f"anuncios_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
             st.download_button(
@@ -1789,15 +1789,15 @@ with st.container(key="app-shell"):
                 key=f"dl_{eid}_{seed}",
             )
         with hist_col:
-            st.caption("O hist?rico fica salvo localmente neste computador (arquivo historico_anuncios.json).")
+            st.caption("O histórico fica salvo localmente neste computador (arquivo historico_anuncios.json).")
 
         for i, msg in enumerate(messages, start=1):
             with st.container(border=True):
-                st.markdown(f"**Varia??o {i}**")
+                st.markdown(f"**Variação {i}**")
                 action_left, action_right = st.columns([2, 1], vertical_alignment="center")
                 with action_left:
                     st.html(
-                        _copy_button_html(msg, f"copy-{eid}-{seed}-{i}", f"Copiar varia??o {i}"),
+                        _copy_button_html(msg, f"copy-{eid}-{seed}-{i}", f"Copiar variação {i}"),
                         unsafe_allow_javascript=True,
                     )
                 with action_right:
@@ -1810,7 +1810,7 @@ with st.container(key="app-shell"):
                 st.caption(f"{len(msg)} caracteres")
                 prev_col, code_col = st.columns([1, 1])
                 with prev_col:
-                    st.markdown("**Pr?via (estilo WhatsApp)**")
+                    st.markdown("**Prévia (estilo WhatsApp)**")
                     st.html(_wa_preview_html(msg), unsafe_allow_javascript=False)
                 with code_col:
                     st.markdown("**Texto para copiar**")
@@ -1822,15 +1822,15 @@ with st.container(key="app-shell"):
 
     else:
         st.info(
-            "Links curtos da Shopee (s.shopee.com.br) normalmente pedem t?tulo e pre?o preenchidos "
-            "? m?o, porque a Shopee bloqueia a leitura autom?tica. O restante ? autom?tico.",
-            title="Dica r?pida",
+            "Links curtos da Shopee (s.shopee.com.br) normalmente pedem título e preço preenchidos "
+            "à mão, porque a Shopee bloqueia a leitura automática. O restante é automático.",
+            title="Dica rápida",
             icon=":material/lightbulb:",
         )
 
 
-    with st.expander("Modo lote (v?rios links)", icon=":material/playlist_add:"):
-        st.caption("Cole um link por linha (m?x. 10). Gera 1 mensagem por link.")
+    with st.expander("Modo lote (vários links)", icon=":material/playlist_add:"):
+        st.caption("Cole um link por linha (máx. 10). Gera 1 mensagem por link.")
         batch_links = st.text_area(
             "Links (um por linha)",
             key="batch_links",
@@ -1850,7 +1850,7 @@ with st.container(key="app-shell"):
             batch_size = st.selectbox(
                 "Tamanho do lote",
                 options=["curto", "medio", "longo"],
-                format_func=lambda x: {"curto": "Curto", "medio": "M?dio", "longo": "Longo"}[x],
+                format_func=lambda x: {"curto": "Curto", "medio": "Médio", "longo": "Longo"}[x],
                 index=1,
                 key="batch_size",
             )
@@ -1867,7 +1867,7 @@ with st.container(key="app-shell"):
                 for i, lk in enumerate(links, start=1):
                     platform = detect_platform(lk)
                     if not platform:
-                        msg = f"Link n?o reconhecido: {lk}"
+                        msg = f"Link não reconhecido: {lk}"
                     else:
                         title, price, original_price, image_url, final_url, success = extract_product_info(lk, platform)
                         p = {
@@ -1904,22 +1904,22 @@ with st.container(key="app-shell"):
                 key="batch_dl",
             )
     history = st.session_state.get("history", [])
-    with st.expander("Hist?rico local", icon=":material/history:"):
+    with st.expander("Histórico local", icon=":material/history:"):
         if not history:
-            st.caption("Nenhum an?ncio salvo ainda. Gere mensagens e clique em \"Salvar no hist?rico\".")
+            st.caption("Nenhum anúncio salvo ainda. Gere mensagens e clique em \"Salvar no histórico\".")
         else:
             st.caption(f"{len(history)} item(ns) salvo(s) localmente.")
             for idx, item in enumerate(history[:15]):
-                label = f"{item.get('ts', '')} ? {item.get('platform', '')} ? {item.get('title', '(sem t?tulo)')}"
+                label = f"{item.get('ts', '')} · {item.get('platform', '')} · {item.get('title', '(sem título)')}"
                 with st.container(border=True):
                     st.markdown(f"**{label}**")
                     meta = []
                     if item.get("price"):
-                        meta.append(f"Pre?o: R$ {item['price']}")
+                        meta.append(f"Preço: R$ {item['price']}")
                     if item.get("style"):
                         meta.append(f"Estilo: {STYLE_LABELS.get(item.get('style', ''), item.get('style'))}")
                     if meta:
-                        st.caption(" ? ".join(meta))
+                        st.caption(" · ".join(meta))
                     cols = st.columns([1, 1, 2])
                     with cols[0]:
                         if st.button("Carregar", key=f"hist_load_{idx}", icon=":material/upload:", width="stretch"):
@@ -1945,7 +1945,7 @@ with st.container(key="app-shell"):
                     with cols[2]:
                         if item.get("link"):
                             st.caption(item.get("link"))
-            if st.button("Limpar hist?rico", icon=":material/delete_sweep:"):
+            if st.button("Limpar histórico", icon=":material/delete_sweep:"):
                 st.session_state["history"] = []
                 _save_history([])
                 st.rerun()
